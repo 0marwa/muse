@@ -1,0 +1,16 @@
+.DS_Store
+
+# claude
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+MEMORY.md
+.mcp.json
+.playwright-mcp/
+
+# songs + exports
+*.mp3
+*.wav
+*.flac
+*.m4a
+exports/
