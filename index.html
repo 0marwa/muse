@@ -8,7 +8,11 @@
 </head>
 <body>
   <aside id="panel">
-    <header><h1>muse</h1><span>sound to sand</span></header>
+    <header><h1>muse</h1><span>see sound</span></header>
+    <nav id="tabs">
+      <button data-view="sand" class="on">sand <kbd>1</kbd></button>
+      <button data-view="liquid">liquid <kbd>2</kbd></button>
+    </nav>
 
     <section>
       <h2>source</h2>
@@ -23,8 +27,14 @@
     </section>
 
     <section>
-      <h2>sound to plate</h2>
+      <h2>sound</h2>
       <div id="soundCtl"></div>
+      <div class="row"><button id="freeze">freeze <kbd>f</kbd></button></div>
+    </section>
+
+    <section data-view="sand">
+      <h2>plate</h2>
+      <div id="plateCtl"></div>
       <div class="row">
         <select id="family" title="pattern style">
           <option value="auto">style: auto</option>
@@ -34,13 +44,32 @@
       </div>
     </section>
 
-    <section>
+    <section data-view="sand">
       <h2>sand</h2>
       <div id="sandCtl"></div>
+      <div class="row"><button id="scatter">scatter</button></div>
+    </section>
+
+    <section data-view="liquid" hidden>
+      <h2>liquid</h2>
       <div class="row">
-        <button id="scatter">scatter</button>
-        <button id="freeze">freeze <kbd>f</kbd></button>
+        <select id="look">
+          <option value="glossy">look: glossy</option>
+          <option value="caustics">look: caustics</option>
+          <option value="ink">look: ink lines</option>
+          <option value="relief">look: relief</option>
+        </select>
+        <select id="pattern">
+          <option value="mandala">shape: mandala</option>
+          <option value="auto">shape: auto (thickness)</option>
+          <option value="stripes">shape: stripes</option>
+          <option value="squares">shape: squares</option>
+          <option value="hexagons">shape: hexagons</option>
+          <option value="eight">shape: 8 star</option>
+          <option value="twelve">shape: 12 star</option>
+        </select>
       </div>
+      <div id="liquidCtl"></div>
     </section>
 
     <section>
@@ -73,6 +102,7 @@
 
   <main id="stage">
     <canvas id="cv"></canvas>
+    <canvas id="gl" hidden></canvas>
     <div id="hud"></div>
   </main>
 

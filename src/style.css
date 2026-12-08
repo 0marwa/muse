@@ -15,6 +15,9 @@ body { display: flex; }
 header { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
 h1 { margin: 0; font-size: 22px; letter-spacing: 0.04em; color: var(--accent); }
 header span, .dim { color: var(--dim); font-size: 11px; }
+#tabs { display: flex; gap: 6px; margin: 6px 0 12px; }
+#tabs button { flex: 1; }
+[hidden] { display: none !important; }
 section { border-top: 1px solid var(--line); padding: 12px 0; }
 h2 { margin: 0 0 10px; font-size: 11px; font-weight: 500; letter-spacing: 0.06em; color: var(--dim); }
 
@@ -49,7 +52,7 @@ input[type=color] { width: 28px; height: 22px; border: 1px solid var(--line); ba
 #gallery figure button { position: absolute; top: 2px; right: 2px; padding: 0 6px; background: #000a; border: none; }
 
 #stage { flex: 1; position: relative; display: grid; place-items: center; min-width: 0; }
-#cv { display: block; image-rendering: auto; box-shadow: 0 0 0 1px var(--line); }
+#cv, #gl { display: block; image-rendering: auto; box-shadow: 0 0 0 1px var(--line); }
 #hud { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--dim); }
 
 @media (max-width: 760px) {

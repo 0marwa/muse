@@ -1,6 +1,6 @@
 # muse
 
-sound to sand. play a song and watch it draw chladni patterns, then save them as svg
+see sound. play a song and watch it turn into sand patterns or liquid ripples, then save them as svg
 
 ## run
 
@@ -12,6 +12,8 @@ then open localhost:5173 in chrome
 
 ## keys
 
+1 = sand
+2 = liquid
 space = play/pause
 s = save svg
 f = freeze
