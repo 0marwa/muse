@@ -2,7 +2,8 @@ import { AudioEngine } from './audio.js';
 import { Sand, ModeMixer } from './sand.js';
 import { renderTo, toSVG, toCanvas } from './render.js';
 import { Liquid } from './liquid.js';
-import { readSong, findTiles, drawTile, tileSVG, tileTag, liquidOk, zip, remember, recall } from './tiles.js';
+import { readSong, findTiles, drawTile, tileSVG, tileText, tileTag, liquidOk, zip, remember, recall } from './tiles.js';
+import { asciiLines, asciiDraw, asciiSVG } from './ascii.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -13,6 +14,8 @@ const P = {
   grains: 40000, size: 2.2, shake: 0.012, pull: 0.0012, body: 0.12, clean: 0, base: 18, family: 'auto',
   // liquid
   look: 'glossy', pattern: 'mandala', dish: 8, visc: 0.2, height: 1, shimmer: 0.6, drift: 0.03, levels: 6, line: 1.2,
+  // ascii
+  asciiFrom: 'sand', ramp: 'classic', chars: ' .oO@', cols: 90, density: 1,
   // shared
   fg: '#d9c7a3', bg: '#0e0d0c', transparent: false,
   autoCap: false, hold: 1.2, skipDup: true,
@@ -72,12 +75,19 @@ slider('#liquidCtl', 'drift', 'spin', 0, 0.3, 0.005);
 slider('#liquidCtl', 'levels', 'ink lines', 2, 16, 1);
 slider('#liquidCtl', 'line', 'line width', 0.3, 4, 0.1);
 
+slider('#asciiCtl', 'cols', 'columns', 20, 240, 1);
+slider('#asciiCtl', 'density', 'density', 0.3, 3, 0.05);
+
 slider('#capCtl', 'hold', 'capture after', 0.3, 4, 0.1, (v) => v + ' s');
 slider('#tileCtl', 'tileHold', 'new tile after', 0.2, 3, 0.1, (v) => v + ' s');
 
 const pick = (id, key, after) => ($(id).onchange = (e) => { P[key] = e.target.value; after?.(); changed(key); });
 pick('#family', 'family', () => mixer.clear());
 pick('#look', 'look');
+pick('#asciiFrom', 'asciiFrom');
+pick('#ramp', 'ramp', () => ($('#chars').hidden = P.ramp !== 'custom'));
+$('#chars').value = P.chars;
+$('#chars').oninput = (e) => { P.chars = e.target.value; changed('chars'); };
 pick('#pattern', 'pattern');
 $('#scatter').onclick = () => sand.scatter();
 $('#freeze').onclick = (e) => { frozen = !frozen; e.target.classList.toggle('on', frozen); };
@@ -133,15 +143,42 @@ const liquidView = {
   raster: (S, transparent) => liquid.raster(P, S, transparent),
 };
 
+// ascii view: runs sand or liquid underneath, shows it as letters
+const fromLiquid = () => P.asciiFrom === 'liquid' && !liquid.broken;
+const asciiSrc = () => (fromLiquid() ? { waves: liquid.waves(P) } : { sand });
+const asciiView = {
+  name: 'ascii',
+  el: $('#asc'),
+  ctx: $('#asc').getContext('2d'),
+  fit(css, dpr) {
+    this.el.style.width = this.el.style.height = css + 'px';
+    this.S = this.el.width = this.el.height = Math.min(2048, Math.round(css * dpr));
+  },
+  under: () => (fromLiquid() ? liquidView : sandView),
+  update(peaks, dt) { this.under().update(peaks, dt); },
+  draw() { asciiDraw(this.ctx, asciiLines(asciiSrc(), P), P, this.S); },
+  key() { return this.under().key(); },
+  label() { return this.under().label(); },
+  svg() { const l = asciiLines(asciiSrc(), P); return { svg: asciiSVG(l, P), info: `${[...l[0]].length}x${l.length} letters` }; },
+  raster(S, transparent) {
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = S;
+    asciiDraw(cv.getContext('2d'), asciiLines(asciiSrc(), P), P, S, transparent);
+    return cv;
+  },
+};
+
 // tiles view: no live canvas, the grid takes over the stage
 const tilesView = { name: 'tiles', el: $('#tiles'), fit() {}, key: () => null };
 
-const views = { sand: sandView, liquid: liquidView, tiles: tilesView };
+const views = { sand: sandView, liquid: liquidView, ascii: asciiView, tiles: tilesView };
 let view = sandView;
 
 // which panel sections show: live tabs show their own + live stuff, tiles shows its own + the treatment
 function showPanel() {
-  const want = view === tilesView ? ['tiles', P.treat] : [view.name, 'live'];
+  const look = view === tilesView ? P.treat : view.name;
+  const want = [look, view === tilesView ? 'tiles' : 'live'];
+  if (look === 'ascii') want.push(P.asciiFrom);
   for (const s of document.querySelectorAll('section[data-view]')) s.hidden = !want.includes(s.dataset.view);
 }
 
@@ -266,7 +303,8 @@ addEventListener('keydown', (e) => {
   if (e.key === 'f' && view !== tilesView) $('#freeze').click();
   if (e.key === '1') setView('sand');
   if (e.key === '2' && !liquid.broken) setView('liquid');
-  if (e.key === '3') setView('tiles');
+  if (e.key === '3') setView('ascii');
+  if (e.key === '4') setView('tiles');
   if (e.key === 'a' && view === tilesView) $('#pickAll').click();
   if (e.key === 'r' && view === tilesView) $('#redo').click();
   if (e.key === 'Escape') $('#help').close();
@@ -398,7 +436,7 @@ async function paint(list) {
 // panel changed: re-find tiles for sound stuff, otherwise just redraw the ones following the panel
 let soon = null, stale = false;
 function changed(key) {
-  if (key === 'treat') showPanel();
+  if (key === 'treat' || key === 'asciiFrom') showPanel();
   if (!frames) return;
   if (view !== tilesView) return (stale = true); // tweaked on another tab, catch up when you come back
   clearTimeout(soon);
@@ -470,13 +508,15 @@ $('#exportPicked').onclick = async () => {
   showDest();
   btn.disabled = true;
   const files = [];
-  const wantSvg = P.format !== 'png', wantPng = P.format !== 'svg';
+  const wantSvg = ['svg', 'both', 'all'].includes(P.format), wantPng = ['png', 'both', 'all'].includes(P.format);
+  const wantTxt = ['txt', 'all'].includes(P.format);
   for (let i = 0; i < p.length; i++) {
     btn.textContent = `exporting ${i + 1}/${p.length}`;
     const t = p[i];
     const st = { ...styleOf(t), transparent: P.transparent };
     const base = `${String(tiles.indexOf(t) + 1).padStart(3, '0')}_${mmss(t.t)}_${st.treat}_${tileTag(t, st)}`;
     if (wantSvg) files.push({ name: base + '.svg', data: tileSVG(t, st) });
+    if (wantTxt && st.treat === 'ascii') files.push({ name: base + '.txt', data: tileText(t, st) });
     if (wantPng) files.push({ name: base + '.png', data: await new Promise((r) => drawTile(t, st, +P.pngSize, st.transparent).toBlob(r, 'image/png')) });
     if (out) {
       for (const f of files.splice(0)) {

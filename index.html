@@ -12,7 +12,8 @@
     <nav id="tabs">
       <button data-view="sand" class="on">sand <kbd>1</kbd></button>
       <button data-view="liquid">liquid <kbd>2</kbd></button>
-      <button data-view="tiles">tiles <kbd>3</kbd></button>
+      <button data-view="ascii">ascii <kbd>3</kbd></button>
+      <button data-view="tiles">tiles <kbd>4</kbd></button>
     </nav>
 
     <section>
@@ -33,6 +34,7 @@
         <select id="treat" title="treatment">
           <option value="sand">treatment: sand</option>
           <option value="liquid">treatment: liquid</option>
+          <option value="ascii">treatment: ascii</option>
         </select>
       </div>
       <div id="tileCtl"></div>
@@ -85,6 +87,27 @@
       <div id="liquidCtl"></div>
     </section>
 
+    <section data-view="ascii" hidden>
+      <h2 data-help="ascii">ascii</h2>
+      <div class="row">
+        <select id="asciiFrom" title="what the letters are made of">
+          <option value="sand">made of: sand</option>
+          <option value="liquid">made of: liquid</option>
+        </select>
+        <select id="ramp" title="letters, from empty to full">
+          <option value="classic">letters: .:-=+*#%@</option>
+          <option value="blocks">letters: ░▒▓█</option>
+          <option value="dots">letters: ·•●</option>
+          <option value="lines">letters: -=≡</option>
+          <option value="binary">letters: 01</option>
+          <option value="stars">letters: .+*✱</option>
+          <option value="custom">letters: my own</option>
+        </select>
+      </div>
+      <input type="text" id="chars" placeholder=" .oO@  (empty to full, start with a space)" hidden>
+      <div id="asciiCtl"></div>
+    </section>
+
     <section>
       <h2 data-help="colors">colors</h2>
       <div class="row" id="swatches"></div>
@@ -105,6 +128,8 @@
           <option value="svg">svg</option>
           <option value="png">png</option>
           <option value="both">svg + png</option>
+          <option value="txt">txt (ascii only)</option>
+          <option value="all">everything</option>
         </select>
         <select id="pngSize">
           <option value="2048">png 2k</option>
@@ -145,6 +170,7 @@
   <main id="stage">
     <canvas id="cv"></canvas>
     <canvas id="gl" hidden></canvas>
+    <canvas id="asc" hidden></canvas>
     <div id="hud"></div>
     <div id="tiles" hidden>
       <div id="tileBar">
@@ -167,14 +193,14 @@
 
     <h3 id="help-source">source</h3>
     <dl>
-      <dt>load song / drop</dt><dd>plays the song and makes its tiles in the background (press 3 to see them)</dd>
+      <dt>load song / drop</dt><dd>plays the song and makes its tiles in the background (press 4 to see them)</dd>
       <dt>mic</dt><dd>listens to the room. sing, play something, hold your phone to it</dd>
       <dt>test tone</dt><dd>one clean note, good to see what a single pattern looks like. the slider picks the note</dd>
     </dl>
 
     <h3 id="help-tiles">tiles</h3>
     <dl>
-      <dt>treatment</dt><dd>sand (chladni plate, grainy) or liquid (ripples in a dish, smooth lines)</dd>
+      <dt>treatment</dt><dd>sand (chladni plate, grainy), liquid (ripples in a dish, smooth lines) or ascii (either of those as letters)</dd>
       <dt>new tile after</dt><dd>how long a pattern has to stay before it counts. lower = more tiles, catches quick moments + in between blends. higher = fewer, only the steady ones</dd>
       <dt>skip repeats</dt><dd>same pattern twice = one tile. off = you get every time it comes back (a lot more tiles, lots of twins)</dd>
       <dt>redo tiles <kbd>r</kbd></dt><dd>finds the tiles again + redraws all of them with the panel as it is now. use it when you're lost or something looks out of date</dd>
@@ -218,6 +244,15 @@
       <dt>line width</dt><dd>thickness of those lines</dd>
     </dl>
 
+    <h3 id="help-ascii">ascii</h3>
+    <dl>
+      <dt>made of</dt><dd>sand = letters follow where the grains landed (same sand settings apply). liquid = letters follow how high the waves are (same liquid settings apply, flat water = empty)</dd>
+      <dt>letters</dt><dd>the ramp from empty to full. my own = type yours, first one should be a space. try your initials, a word, emoji</dd>
+      <dt>columns</dt><dd>how many letters across. fewer = big chunky letters you can read, more = finer, looks like the picture from afar</dd>
+      <dt>density</dt><dd>how fast cells fill up. more = heavier letters everywhere, less = only the fullest cells get letters, airier</dd>
+      <dt>export</dt><dd>svg = real text, change the font in inkscape. png = picture. txt = plain text to paste anywhere</dd>
+    </dl>
+
     <h3 id="help-colors">colors</h3>
     <dl>
       <dt>swatches / grain / plate</dt><dd>grain = sand or ink color, plate = background. redraws instantly</dd>
@@ -226,7 +261,7 @@
     <h3 id="help-export">export (tiles)</h3>
     <dl>
       <dt>save to</dt><dd>a folder: pick a place once (remembered), it makes a folder named after the song in there. chrome only. downloads (zip): a zip with that same folder inside</dd>
-      <dt>format / png size</dt><dd>svg = vector, for inkscape + print at any size. png = picture, 4k is about 34cm at 300dpi</dd>
+      <dt>format / png size</dt><dd>svg = vector, for inkscape + print at any size. png = picture, 4k is about 34cm at 300dpi. txt = ascii tiles as plain text</dd>
       <dt>transparent bg</dt><dd>no background, just the grains / lines</dd>
       <dt>style picked</dt><dd>locks the current look onto the picked tiles. then change the panel for the others. unstyle = they follow the panel again</dd>
     </dl>

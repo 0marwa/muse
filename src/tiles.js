@@ -6,6 +6,7 @@ import { findPeaks } from './audio.js';
 import { Sand, ModeMixer } from './sand.js';
 import { toSVG, toCanvas } from './render.js';
 import { Liquid, trackNotes, noteName } from './liquid.js';
+import { asciiLines, asciiCanvas, asciiSVG, asciiText } from './ascii.js';
 
 const FFT = 16384; // same as the live analyser
 const HOP = 0.1; // seconds between frames
@@ -143,17 +144,24 @@ function aim(tile, st) {
   return l;
 }
 
+const lettersOf = (tile, st) => asciiLines(st.asciiFrom === 'liquid' ? { waves: aim(tile, st).waves(st, true) } : { sand: settled(tile, st) }, st);
+
 export function drawTile(tile, st, S, transparent = false) {
+  if (st.treat === 'ascii') return asciiCanvas(lettersOf(tile, st), st, S, transparent);
   if (st.treat === 'liquid') return aim(tile, st).raster(st, S, transparent, true);
   return toCanvas(settled(tile, st), st, S, transparent);
 }
 
 export function tileSVG(tile, st) {
+  if (st.treat === 'ascii') return asciiSVG(lettersOf(tile, st), st);
   if (st.treat === 'liquid') return aim(tile, st).svg(st).svg;
   return toSVG(settled(tile, st), st).svg;
 }
 
-export const tileTag = (tile, st) => (st.treat === 'liquid' ? tile.note.replace('#', 's') : tile.key.replace('+', 'p').replace(/-$/, 'm'));
+export const tileText = (tile, st) => asciiText(lettersOf(tile, st));
+
+const usesLiquid = (st) => st.treat === 'liquid' || (st.treat === 'ascii' && st.asciiFrom === 'liquid');
+export const tileTag = (tile, st) => (usesLiquid(st) ? tile.note.replace('#', 's') : tile.key.replace('+', 'p').replace(/-$/, 'm'));
 
 // ---------- saving ----------
 

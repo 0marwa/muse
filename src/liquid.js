@@ -10,7 +10,7 @@ export const noteName = (hz) => { const m = midi(hz); return NAMES[((m % 12) + 1
 const petals = (hz) => ((((midi(hz) % 12) + 12) % 12) % 8) + 3;
 
 // same math as field() in the shader, for svg export
-function fieldAt(W, x, y) {
+export function fieldAt(W, x, y) {
   const r = Math.hypot(x, y);
   let h = 0;
   for (const w of W) {

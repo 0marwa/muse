@@ -1,6 +1,6 @@
 # muse
 
-see sound. play a song and watch it turn into sand patterns or liquid ripples, then save them as svg
+see sound. play a song and watch it turn into sand patterns, liquid ripples or ascii letters, then save them as svg
 
 ## run
 
@@ -10,11 +10,15 @@ python3 -m http.server 5173
 
 then open localhost:5173 in chrome. after changing the code, cmd+shift+r so chrome doesn't keep the old files
 
+## ascii
+
+press 3. the sand or the liquid drawn with letters. pick the letters (or type your own), how many columns, how dense. svg keeps real text so the font can be changed in inkscape, txt is plain text. when ripples are too small for the letters it zooms into the middle of the dish
+
 ## tiles
 
-drop a song (any tab) and press 3. it reads the whole song at once (a few seconds) and makes a tile every time the pattern changes
+drop a song (any tab) and press 4. it reads the whole song at once (a few seconds) and makes a tile every time the pattern changes
 
-- pick a treatment (sand or liquid) and play with the panel, the tiles update live
+- pick a treatment (sand, liquid or ascii) and play with the panel, the tiles update live
 - click tiles to pick them, shift click for a range, a = all
 - style picked = lock the current look onto those tiles, so different tiles can have different looks
 - ▶ on a tile plays the song from that moment
@@ -27,7 +31,8 @@ drop a song (any tab) and press 3. it reads the whole song at once (a few second
 
 1 = sand
 2 = liquid
-3 = tiles
+3 = ascii
+4 = tiles
 a = pick all tiles
 r = redo tiles
 esc = close help
