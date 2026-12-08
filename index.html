@@ -12,6 +12,7 @@
     <nav id="tabs">
       <button data-view="sand" class="on">sand <kbd>1</kbd></button>
       <button data-view="liquid">liquid <kbd>2</kbd></button>
+      <button data-view="tiles">tiles <kbd>3</kbd></button>
     </nav>
 
     <section>
@@ -24,6 +25,18 @@
         <button id="tone">test tone</button>
       </div>
       <div class="slider"><label>tone<span id="toneVal"></span></label><input type="range" id="toneHz" min="0" max="1000" value="500"></div>
+    </section>
+
+    <section data-view="tiles" hidden>
+      <h2>tiles <span id="tileCount" class="dim"></span></h2>
+      <div class="row">
+        <select id="treat" title="treatment">
+          <option value="sand">treatment: sand</option>
+          <option value="liquid">treatment: liquid</option>
+        </select>
+      </div>
+      <div id="tileCtl"></div>
+      <label class="check"><input type="checkbox" id="tSkipDup"> skip repeats</label>
     </section>
 
     <section>
@@ -81,7 +94,36 @@
       </div>
     </section>
 
-    <section>
+    <section data-view="tiles" hidden>
+      <h2>export <span id="pickCount" class="dim"></span></h2>
+      <div class="row">
+        <select id="dest">
+          <option value="folder">save to: a folder</option>
+          <option value="zip">save to: downloads (zip)</option>
+        </select>
+        <select id="format">
+          <option value="svg">svg</option>
+          <option value="png">png</option>
+          <option value="both">svg + png</option>
+        </select>
+        <select id="pngSize">
+          <option value="2048">png 2k</option>
+          <option value="4096" selected>png 4k</option>
+        </select>
+      </div>
+      <label class="check"><input type="checkbox" id="tTransparent"> transparent bg</label>
+      <div class="row">
+        <button id="stylePicked" title="lock the current style onto the picked tiles">style picked</button>
+        <button id="resetPicked" title="picked tiles follow the panel again">unstyle</button>
+      </div>
+      <div class="row">
+        <button id="exportPicked" class="on">export picked</button>
+        <button id="changeDir" hidden>change folder</button>
+      </div>
+      <div id="destName" class="dim"></div>
+    </section>
+
+    <section data-view="live">
       <h2>saving <span id="capCount" class="dim"></span></h2>
       <label class="check"><input type="checkbox" id="autoCap"> auto save when the pattern changes</label>
       <label class="check"><input type="checkbox" id="skipDup"> skip repeats</label>
@@ -104,6 +146,17 @@
     <canvas id="cv"></canvas>
     <canvas id="gl" hidden></canvas>
     <div id="hud"></div>
+    <div id="tiles" hidden>
+      <div id="tileBar">
+        <span id="tileStatus" class="dim">drop a song to make tiles</span>
+        <span class="row">
+          <button id="pickAll">all <kbd>a</kbd></button>
+          <button id="pickNone">none</button>
+          <button id="pickFlip">flip</button>
+        </span>
+      </div>
+      <div id="grid"></div>
+    </div>
   </main>
 
   <script type="module" src="src/main.js"></script>

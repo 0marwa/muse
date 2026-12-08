@@ -80,27 +80,32 @@ export class AudioEngine {
     for (let i = 0; i < td.length; i++) rms += td[i] * td[i];
     rms = Math.sqrt(rms / td.length);
 
-    const binHz = this.ctx.sampleRate / an.fftSize;
-    const lo = Math.max(2, Math.floor(minHz / binHz));
-    const hi = Math.min(f.length - 3, Math.ceil(maxHz / binHz));
-    const cand = [];
-    for (let i = lo; i <= hi; i++) {
-      const v = f[i];
-      if (v > -85 && v > f[i - 1] && v >= f[i + 1] && v > f[i - 2] && v >= f[i + 2]) cand.push(i);
-    }
-    cand.sort((a, b) => f[b] - f[a]);
-
-    const peaks = [];
-    for (const i of cand) {
-      // more precise hz between bins
-      const a = f[i - 1], b = f[i], c = f[i + 1];
-      const d = (a - 2 * b + c) || 1e-9;
-      const hz = (i + 0.5 * (a - c) / d) * binHz;
-      const amp = Math.pow(10, b / 20);
-      if (peaks.length && amp < peaks[0].amp * 0.03) break; // too quiet vs the loudest one
-      if (peaks.every((p) => Math.abs(p.hz - hz) > 20)) peaks.push({ hz, amp });
-      if (peaks.length >= k) break;
-    }
+    const peaks = findPeaks(f, this.ctx.sampleRate / an.fftSize, k, minHz, maxHz);
     return { rms, peaks };
   }
+}
+
+// the k loudest frequencies in a spectrum (db per bin), shared by live + tiles
+export function findPeaks(f, binHz, k, minHz = 40, maxHz = 6000) {
+  const lo = Math.max(2, Math.floor(minHz / binHz));
+  const hi = Math.min(f.length - 3, Math.ceil(maxHz / binHz));
+  const cand = [];
+  for (let i = lo; i <= hi; i++) {
+    const v = f[i];
+    if (v > -85 && v > f[i - 1] && v >= f[i + 1] && v > f[i - 2] && v >= f[i + 2]) cand.push(i);
+  }
+  cand.sort((a, b) => f[b] - f[a]);
+
+  const peaks = [];
+  for (const i of cand) {
+    // more precise hz between bins
+    const a = f[i - 1], b = f[i], c = f[i + 1];
+    const d = (a - 2 * b + c) || 1e-9;
+    const hz = (i + 0.5 * (a - c) / d) * binHz;
+    const amp = Math.pow(10, b / 20);
+    if (peaks.length && amp < peaks[0].amp * 0.03) break; // too quiet vs the loudest one
+    if (peaks.every((p) => Math.abs(p.hz - hz) > 20)) peaks.push({ hz, amp });
+    if (peaks.length >= k) break;
+  }
+  return peaks;
 }

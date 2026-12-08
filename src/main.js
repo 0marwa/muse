@@ -2,6 +2,7 @@ import { AudioEngine } from './audio.js';
 import { Sand, ModeMixer } from './sand.js';
 import { renderTo, toSVG, toCanvas } from './render.js';
 import { Liquid } from './liquid.js';
+import { readSong, findTiles, drawTile, tileSVG, tileTag, liquidOk, zip, remember, recall } from './tiles.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -15,6 +16,8 @@ const P = {
   // shared
   fg: '#d9c7a3', bg: '#0e0d0c', transparent: false,
   autoCap: false, hold: 1.2, skipDup: true,
+  // tiles
+  treat: 'sand', tileHold: 0.4, dest: 'folder', format: 'svg', pngSize: 4096,
 };
 
 const PALETTES = {
@@ -43,6 +46,7 @@ function slider(parent, key, label, min, max, step, fmt = (v) => v) {
     P[key] = +inp.value;
     span.textContent = fmt(P[key]);
     if (key === 'grains') sand.resize(P.grains);
+    changed(key);
   };
   $(parent).append(w);
 }
@@ -69,8 +73,9 @@ slider('#liquidCtl', 'levels', 'ink lines', 2, 16, 1);
 slider('#liquidCtl', 'line', 'line width', 0.3, 4, 0.1);
 
 slider('#capCtl', 'hold', 'capture after', 0.3, 4, 0.1, (v) => v + ' s');
+slider('#tileCtl', 'tileHold', 'new tile after', 0.2, 3, 0.1, (v) => v + ' s');
 
-const pick = (id, key, after) => ($(id).onchange = (e) => { P[key] = e.target.value; after?.(); });
+const pick = (id, key, after) => ($(id).onchange = (e) => { P[key] = e.target.value; after?.(); changed(key); });
 pick('#family', 'family', () => mixer.clear());
 pick('#look', 'look');
 pick('#pattern', 'pattern');
@@ -82,15 +87,15 @@ for (const [name, [fg, bg]] of Object.entries(PALETTES)) {
   b.className = 'swatch';
   b.title = name;
   b.style.background = `linear-gradient(135deg, ${bg} 50%, ${fg} 50%)`;
-  b.onclick = () => { P.fg = $('#fg').value = fg; P.bg = $('#bg').value = bg; };
+  b.onclick = () => { P.fg = $('#fg').value = fg; P.bg = $('#bg').value = bg; changed('fg'); };
   $('#swatches').append(b);
 }
-$('#fg').oninput = (e) => (P.fg = e.target.value);
-$('#bg').oninput = (e) => (P.bg = e.target.value);
-for (const k of ['autoCap', 'skipDup', 'transparent']) {
-  const el = $('#' + k);
+$('#fg').oninput = (e) => { P.fg = e.target.value; changed('fg'); };
+$('#bg').oninput = (e) => { P.bg = e.target.value; changed('bg'); };
+for (const [id, k] of [['autoCap', 'autoCap'], ['skipDup', 'skipDup'], ['transparent', 'transparent'], ['tSkipDup', 'skipDup'], ['tTransparent', 'transparent']]) {
+  const el = $('#' + id);
   el.checked = P[k];
-  el.onchange = () => (P[k] = el.checked);
+  el.onchange = () => { P[k] = el.checked; changed(k); };
 }
 
 // views
@@ -128,14 +133,24 @@ const liquidView = {
   raster: (S, transparent) => liquid.raster(P, S, transparent),
 };
 
-const views = { sand: sandView, liquid: liquidView };
+// tiles view: no live canvas, the grid takes over the stage
+const tilesView = { name: 'tiles', el: $('#tiles'), fit() {}, key: () => null };
+
+const views = { sand: sandView, liquid: liquidView, tiles: tilesView };
 let view = sandView;
+
+// which panel sections show: live tabs show their own + live stuff, tiles shows its own + the treatment
+function showPanel() {
+  const want = view === tilesView ? ['tiles', P.treat] : [view.name, 'live'];
+  for (const s of document.querySelectorAll('section[data-view]')) s.hidden = !want.includes(s.dataset.view);
+}
 
 function setView(name) {
   view = views[name];
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.view === name);
-  for (const s of document.querySelectorAll('[data-view]:not(button)')) s.hidden = s.dataset.view !== name;
   for (const v of Object.values(views)) v.el.hidden = v !== view;
+  $('#hud').hidden = view === tilesView;
+  showPanel();
   curKey = null;
   fit();
 }
@@ -152,6 +167,7 @@ async function loadFile(file) {
   songName = file.name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'song';
   player.src = URL.createObjectURL(file);
   $('#songName').textContent = file.name;
+  if (view === tilesView) return scan(file);
   await audio.useFile();
   setSourceUI();
   player.play();
@@ -244,10 +260,12 @@ $('#clearCaps').onclick = () => { caps.length = 0; seen.clear(); $('#gallery').i
 addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
   if (e.code === 'Space' && audio.mode === 'file') { e.preventDefault(); player.paused ? player.play() : player.pause(); }
-  if (e.key === 's') capture(false);
-  if (e.key === 'f') $('#freeze').click();
+  if (e.key === 's' && view !== tilesView) capture(false);
+  if (e.key === 'f' && view !== tilesView) $('#freeze').click();
   if (e.key === '1') setView('sand');
   if (e.key === '2' && !liquid.broken) setView('liquid');
+  if (e.key === '3') setView('tiles');
+  if (e.key === 'a' && view === tilesView) $('#pickAll').click();
 });
 
 // loop
@@ -257,6 +275,7 @@ function frame(now) {
   let peaks = [], rms = 0;
   if (audio.mode) ({ peaks, rms } = audio.analyse(P.modes));
   drive += (Math.min(1.5, rms * P.gain) - drive) * 0.15;
+  if (view === tilesView) { last = now; return requestAnimationFrame(frame); }
   view.update(peaks, dt);
   view.draw();
 
@@ -275,5 +294,197 @@ function frame(now) {
   $('#hud').textContent = `${audio.mode || 'idle'}  /  ${hz}  /  ${view.label()}  /  ${Math.round(fps)} fps`;
   requestAnimationFrame(frame);
 }
+// tiles
+// song -> tiles in a grid, pick the ones you like, export them in a folder named after the song
+let frames = null, tiles = [], lastClick = -1, gen = 0, dirParent = null;
+const SOUND = ['gain', 'modes', 'morph', 'base', 'family', 'tileHold', 'skipDup'];
+const SANDPHYS = ['grains', 'shake', 'pull', 'body'];
+const TH = 300; // thumbnail px
+const styleOf = (t) => t.style || P;
+const status = (txt) => ($('#tileStatus').textContent = txt);
+const sleep = () => new Promise((r) => setTimeout(r));
+
+async function scan(file) {
+  frames = null;
+  showDest();
+  tiles = [];
+  $('#grid').innerHTML = '';
+  const g = ++gen;
+  status('reading ' + file.name + ' ...');
+  let res;
+  try {
+    res = await readSong(file, (p) => g === gen && status(`reading ${file.name}  ${Math.round(p * 100)}%`));
+  } catch (e) { return status('could not read that file: ' + e.message); }
+  if (g !== gen) return;
+  frames = res.frames;
+  retile();
+}
+
+// sound settings changed (or new song): find tiles again, keep picks + styles that land at the same time
+function retile() {
+  if (!frames) return;
+  const old = tiles;
+  tiles = findTiles(frames, P);
+  for (const t of tiles) {
+    const o = old.find((o) => Math.abs(o.t - t.t) < 0.3 && o.sig === t.sig);
+    if (o) Object.assign(t, { on: o.on, style: o.style, sand: o.sand, sandKey: o.sandKey });
+  }
+  build();
+  dirty.clear();
+  paint(tiles);
+}
+
+function build() {
+  const grid = $('#grid');
+  grid.innerHTML = '';
+  tiles.forEach((t, i) => {
+    const fig = (t.el = document.createElement('figure'));
+    fig.className = 'tile busy' + (t.on ? ' on' : '');
+    fig.innerHTML = `<canvas width="${TH}" height="${TH}"></canvas><span class="tick"></span><button class="play" title="play from here">▶</button>${t.style ? '<span class="own">styled</span>' : ''}<figcaption><span>${mmss(t.t)}</span><span></span></figcaption>`;
+    fig.onclick = (e) => {
+      if (e.shiftKey && lastClick >= 0) {
+        const [a, b] = [Math.min(lastClick, i), Math.max(lastClick, i)];
+        for (let k = a; k <= b; k++) setOn(tiles[k], true);
+      } else setOn(t, !t.on);
+      lastClick = i;
+      counts();
+    };
+    fig.querySelector('.play').onclick = async (e) => {
+      e.stopPropagation();
+      player.currentTime = Math.max(0, t.t - 0.5);
+      await audio.useFile();
+      setSourceUI();
+      player.play();
+    };
+    grid.append(fig);
+  });
+  counts();
+}
+
+const setOn = (t, on) => { t.on = on; t.el.classList.toggle('on', on); };
+function counts() {
+  const n = tiles.filter((t) => t.on).length;
+  $('#tileCount').textContent = tiles.length ? `${tiles.length} found` : '';
+  $('#pickCount').textContent = n ? `${n} picked` : '';
+  if (frames) status(`${songName}  /  ${tiles.length} tiles  /  ${n} picked`);
+}
+
+// redraw thumbnails one by one in the background so the page stays smooth
+const dirty = new Set();
+let painting = false;
+async function paint(list) {
+  for (const t of list) { dirty.add(t); t.el?.classList.add('busy'); }
+  if (painting) return;
+  painting = true;
+  while (dirty.size) {
+    const t = dirty.values().next().value;
+    dirty.delete(t);
+    if (!t.el?.isConnected) continue;
+    const st = styleOf(t);
+    t.el.querySelector('canvas').getContext('2d').drawImage(drawTile(t, st, TH), 0, 0, TH, TH);
+    t.el.classList.toggle('busy', dirty.has(t));
+    t.el.querySelector('figcaption span:last-child').textContent = tileTag(t, st);
+    await sleep();
+  }
+  painting = false;
+}
+
+// panel changed: re-find tiles for sound stuff, otherwise just redraw the ones following the panel
+let soon = null;
+function changed(key) {
+  if (key === 'treat') showPanel();
+  if (view !== tilesView || !frames) return;
+  clearTimeout(soon);
+  soon = setTimeout(() => {
+    if (SOUND.includes(key)) return retile();
+    if (['transparent', 'dest', 'format', 'pngSize'].includes(key)) return;
+    paint(tiles.filter((t) => !t.style));
+  }, 120);
+}
+
+pick('#treat', 'treat');
+pick('#dest', 'dest', showDest);
+pick('#format', 'format');
+pick('#pngSize', 'pngSize');
+if (!liquidOk()) $('#treat [value=liquid]').disabled = true;
+if (!window.showDirectoryPicker) { $('#dest').value = P.dest = 'zip'; $('#dest [value=folder]').disabled = true; }
+
+$('#pickAll').onclick = () => { tiles.forEach((t) => setOn(t, true)); counts(); };
+$('#pickNone').onclick = () => { tiles.forEach((t) => setOn(t, false)); counts(); };
+$('#pickFlip').onclick = () => { tiles.forEach((t) => setOn(t, !t.on)); counts(); };
+const picked = () => tiles.filter((t) => t.on);
+$('#stylePicked').onclick = () => {
+  const p = picked();
+  if (!p.length) return status('pick some tiles first');
+  for (const t of p) t.style = { ...P };
+  build();
+  paint(p);
+};
+$('#resetPicked').onclick = () => {
+  const p = picked().filter((t) => t.style);
+  for (const t of p) t.style = null;
+  build();
+  paint(p);
+};
+
+function showDest() {
+  const folder = P.dest === 'folder';
+  $('#changeDir').hidden = !folder || !dirParent;
+  $('#destName').textContent = folder ? (dirParent ? `→ ${dirParent.name}/${songName}/` : 'you pick where, once') : `→ downloads/${songName}.zip`;
+}
+recall('dir').then((d) => { dirParent = d; showDest(); });
+$('#changeDir').onclick = async () => {
+  try { dirParent = await window.showDirectoryPicker({ mode: 'readwrite' }); remember('dir', dirParent); } catch {}
+  showDest();
+};
+
+async function folderOk() {
+  if (!dirParent) {
+    dirParent = await window.showDirectoryPicker({ mode: 'readwrite' });
+    remember('dir', dirParent);
+  }
+  const opt = { mode: 'readwrite' };
+  if ((await dirParent.queryPermission(opt)) !== 'granted' && (await dirParent.requestPermission(opt)) !== 'granted') {
+    dirParent = null;
+    throw new Error('no access to that folder');
+  }
+  return dirParent.getDirectoryHandle(songName, { create: true });
+}
+
+$('#exportPicked').onclick = async () => {
+  const p = picked();
+  if (!p.length) return status('pick some tiles first');
+  const btn = $('#exportPicked');
+  let out = null;
+  try {
+    if (P.dest === 'folder') out = await folderOk();
+  } catch (e) { showDest(); return status(e.name === 'AbortError' ? 'export cancelled' : e.message); }
+  showDest();
+  btn.disabled = true;
+  const files = [];
+  const wantSvg = P.format !== 'png', wantPng = P.format !== 'svg';
+  for (let i = 0; i < p.length; i++) {
+    btn.textContent = `exporting ${i + 1}/${p.length}`;
+    const t = p[i];
+    const st = { ...styleOf(t), transparent: P.transparent };
+    const base = `${String(tiles.indexOf(t) + 1).padStart(3, '0')}_${mmss(t.t)}_${st.treat}_${tileTag(t, st)}`;
+    if (wantSvg) files.push({ name: base + '.svg', data: tileSVG(t, st) });
+    if (wantPng) files.push({ name: base + '.png', data: await new Promise((r) => drawTile(t, st, +P.pngSize, st.transparent).toBlob(r, 'image/png')) });
+    if (out) {
+      for (const f of files.splice(0)) {
+        const w = await (await out.getFileHandle(f.name, { create: true })).createWritable();
+        await w.write(f.data);
+        await w.close();
+      }
+    }
+    await sleep();
+  }
+  if (!out) download(songName + '.zip', await zip(files.map((f) => ({ ...f, name: `${songName}/${f.name}` }))));
+  btn.textContent = 'export picked';
+  btn.disabled = false;
+  status(`saved ${p.length} tiles to ${out ? dirParent.name + '/' + songName : 'downloads/' + songName + '.zip'}`);
+};
+
 setView('sand');
+showDest();
 requestAnimationFrame(frame);

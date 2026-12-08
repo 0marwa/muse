@@ -147,6 +147,29 @@ void main() {
   o = vec4(outCol, alpha);
 }`;
 
+// keep notes in slots so they fade in and out instead of jumping
+export function trackNotes(slots, peaks, morph) {
+  if (!peaks.length) return;
+  const top = peaks[0].amp;
+  const used = new Set();
+  for (const p of peaks) {
+    let s = slots.find((s) => !used.has(s) && Math.abs(Math.log(p.hz / s.hz)) < 0.06);
+    if (!s) {
+      s = slots.find((s) => !used.has(s) && s.amp < 0.02);
+      if (s) Object.assign(s, { hz: p.hz, amp: 0 });
+      else if (slots.length < MAXN) slots.push((s = { hz: p.hz, amp: 0 }));
+      else continue;
+    }
+    used.add(s);
+    s.hz += (p.hz - s.hz) * 0.3;
+    s.target = p.amp / top;
+  }
+  for (const s of slots) {
+    if (!used.has(s)) s.target = 0;
+    s.amp += (s.target - s.amp) * morph;
+  }
+}
+
 const LOOKS = { glossy: 0, caustics: 1, ink: 2, relief: 3 };
 const rgb = (h) => { const n = parseInt(h.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
 
@@ -180,29 +203,10 @@ export class Liquid {
     this.level = 0;
   }
 
-  // keep notes in slots so they fade in and out instead of jumping
   update(peaks, drive, dt, P, frozen) {
     this.level += (Math.min(1, drive) - this.level) * 0.1;
     if (!frozen) this.t += dt;
-    if (!peaks.length) return;
-    const top = peaks[0].amp;
-    const used = new Set();
-    for (const p of peaks) {
-      let s = this.slots.find((s) => !used.has(s) && Math.abs(Math.log(p.hz / s.hz)) < 0.06);
-      if (!s) {
-        s = this.slots.find((s) => !used.has(s) && s.amp < 0.02);
-        if (s) Object.assign(s, { hz: p.hz, amp: 0 });
-        else if (this.slots.length < MAXN) this.slots.push((s = { hz: p.hz, amp: 0 }));
-        else continue;
-      }
-      used.add(s);
-      s.hz += (p.hz - s.hz) * 0.3;
-      s.target = p.amp / top;
-    }
-    for (const s of this.slots) {
-      if (!used.has(s)) s.target = 0;
-      s.amp += (s.target - s.amp) * P.morph;
-    }
+    trackNotes(this.slots, peaks, P.morph);
   }
 
   // the waves right now: [{k, amp, dirs, rot}]
@@ -263,10 +267,10 @@ export class Liquid {
   }
 
   // big render for png, copied to a normal canvas
-  raster(P, S, transparent) {
+  raster(P, S, transparent, still = false) {
     const { width } = this.cv;
     this.cv.width = this.cv.height = S;
-    this.draw(P, transparent);
+    this.draw(P, transparent, still);
     const out = document.createElement('canvas');
     out.width = out.height = S;
     out.getContext('2d').drawImage(this.cv, 0, 0);
