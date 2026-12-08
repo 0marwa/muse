@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>muse</title>
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+  <aside id="panel">
+    <header><h1>muse</h1><span>sound to sand</span></header>
+
+    <section>
+      <h2>source</h2>
+      <label class="btn file">load song<input type="file" id="file" accept="audio/*"></label>
+      <div id="songName" class="dim">or drop a song anywhere</div>
+      <audio id="player" controls></audio>
+      <div class="row">
+        <button id="mic">mic</button>
+        <button id="tone">test tone</button>
+      </div>
+      <div class="slider"><label>tone<span id="toneVal"></span></label><input type="range" id="toneHz" min="0" max="1000" value="500"></div>
+    </section>
+
+    <section>
+      <h2>sound to plate</h2>
+      <div id="soundCtl"></div>
+      <div class="row">
+        <select id="family" title="pattern style">
+          <option value="auto">style: auto</option>
+          <option value="-">style: a</option>
+          <option value="+">style: b</option>
+        </select>
+      </div>
+    </section>
+
+    <section>
+      <h2>sand</h2>
+      <div id="sandCtl"></div>
+      <div class="row">
+        <button id="scatter">scatter</button>
+        <button id="freeze">freeze <kbd>f</kbd></button>
+      </div>
+    </section>
+
+    <section>
+      <h2>colors</h2>
+      <div class="row" id="swatches"></div>
+      <div class="row colors">
+        <label>grain <input type="color" id="fg" value="#d9c7a3"></label>
+        <label>plate <input type="color" id="bg" value="#0e0d0c"></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>saving <span id="capCount" class="dim"></span></h2>
+      <label class="check"><input type="checkbox" id="autoCap"> auto save when the pattern changes</label>
+      <label class="check"><input type="checkbox" id="skipDup"> skip repeats</label>
+      <label class="check"><input type="checkbox" id="transparent"> transparent bg</label>
+      <div id="capCtl"></div>
+      <div class="row">
+        <button id="snapSvg">save svg <kbd>s</kbd></button>
+        <button id="snapPng">png 4k</button>
+      </div>
+      <div class="row">
+        <button id="pickDir">pick folder</button>
+        <button id="saveAll">save all</button>
+        <button id="clearCaps">clear</button>
+      </div>
+      <div id="gallery"></div>
+    </section>
+  </aside>
+
+  <main id="stage">
+    <canvas id="cv"></canvas>
+    <div id="hud"></div>
+  </main>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
