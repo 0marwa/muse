@@ -8,7 +8,7 @@
 </head>
 <body>
   <aside id="panel">
-    <header><h1>muse</h1><span>see sound</span></header>
+    <header><h1>muse</h1><span>see sound</span><button id="helpBtn" class="ask" title="what does everything do">✱ help</button></header>
     <nav id="tabs">
       <button data-view="sand" class="on">sand <kbd>1</kbd></button>
       <button data-view="liquid">liquid <kbd>2</kbd></button>
@@ -16,7 +16,7 @@
     </nav>
 
     <section>
-      <h2>source</h2>
+      <h2 data-help="source">source</h2>
       <label class="btn file">load song<input type="file" id="file" accept="audio/*"></label>
       <div id="songName" class="dim">or drop a song anywhere</div>
       <audio id="player" controls></audio>
@@ -28,7 +28,7 @@
     </section>
 
     <section data-view="tiles" hidden>
-      <h2>tiles <span id="tileCount" class="dim"></span></h2>
+      <h2 data-help="tiles">tiles <span id="tileCount" class="dim"></span></h2>
       <div class="row">
         <select id="treat" title="treatment">
           <option value="sand">treatment: sand</option>
@@ -40,13 +40,13 @@
     </section>
 
     <section>
-      <h2>sound</h2>
+      <h2 data-help="sound">sound</h2>
       <div id="soundCtl"></div>
       <div class="row"><button id="freeze">freeze <kbd>f</kbd></button></div>
     </section>
 
     <section data-view="sand">
-      <h2>plate</h2>
+      <h2 data-help="plate">plate</h2>
       <div id="plateCtl"></div>
       <div class="row">
         <select id="family" title="pattern style">
@@ -58,13 +58,13 @@
     </section>
 
     <section data-view="sand">
-      <h2>sand</h2>
+      <h2 data-help="sand">sand</h2>
       <div id="sandCtl"></div>
       <div class="row"><button id="scatter">scatter</button></div>
     </section>
 
     <section data-view="liquid" hidden>
-      <h2>liquid</h2>
+      <h2 data-help="liquid">liquid</h2>
       <div class="row">
         <select id="look">
           <option value="glossy">look: glossy</option>
@@ -86,7 +86,7 @@
     </section>
 
     <section>
-      <h2>colors</h2>
+      <h2 data-help="colors">colors</h2>
       <div class="row" id="swatches"></div>
       <div class="row colors">
         <label>grain <input type="color" id="fg" value="#d9c7a3"></label>
@@ -95,7 +95,7 @@
     </section>
 
     <section data-view="tiles" hidden>
-      <h2>export <span id="pickCount" class="dim"></span></h2>
+      <h2 data-help="export">export <span id="pickCount" class="dim"></span></h2>
       <div class="row">
         <select id="dest">
           <option value="folder">save to: a folder</option>
@@ -124,7 +124,7 @@
     </section>
 
     <section data-view="live">
-      <h2>saving <span id="capCount" class="dim"></span></h2>
+      <h2 data-help="saving">saving <span id="capCount" class="dim"></span></h2>
       <label class="check"><input type="checkbox" id="autoCap"> auto save when the pattern changes</label>
       <label class="check"><input type="checkbox" id="skipDup"> skip repeats</label>
       <label class="check"><input type="checkbox" id="transparent"> transparent bg</label>
@@ -150,6 +150,7 @@
       <div id="tileBar">
         <span id="tileStatus" class="dim">drop a song to make tiles</span>
         <span class="row">
+          <button id="redo" title="find the tiles again with the panel as it is now">redo tiles <kbd>r</kbd></button>
           <button id="pickAll">all <kbd>a</kbd></button>
           <button id="pickNone">none</button>
           <button id="pickFlip">flip</button>
@@ -158,6 +159,85 @@
       <div id="grid"></div>
     </div>
   </main>
+
+  <dialog id="help">
+    <header><h1>what does what</h1><button onclick="this.closest('dialog').close()">close <kbd>esc</kbd></button></header>
+    <p class="dim">how it works: muse listens for the loudest notes. each note becomes a vibration pattern. sand ends up on the lines that don't move, liquid makes ripples. <b>tiles</b> = a picture every time the pattern changes in the song.</p>
+    <p class="dim">in tiles: colors + looks redraw right away. sound + plate settings find the tiles again (some appear, some go). sand physics re-shakes every tile, takes a few secs. tiles marked <i>styled</i> keep their own look.</p>
+
+    <h3 id="help-source">source</h3>
+    <dl>
+      <dt>load song / drop</dt><dd>plays the song and makes its tiles in the background (press 3 to see them)</dd>
+      <dt>mic</dt><dd>listens to the room. sing, play something, hold your phone to it</dd>
+      <dt>test tone</dt><dd>one clean note, good to see what a single pattern looks like. the slider picks the note</dd>
+    </dl>
+
+    <h3 id="help-tiles">tiles</h3>
+    <dl>
+      <dt>treatment</dt><dd>sand (chladni plate, grainy) or liquid (ripples in a dish, smooth lines)</dd>
+      <dt>new tile after</dt><dd>how long a pattern has to stay before it counts. lower = more tiles, catches quick moments + in between blends. higher = fewer, only the steady ones</dd>
+      <dt>skip repeats</dt><dd>same pattern twice = one tile. off = you get every time it comes back (a lot more tiles, lots of twins)</dd>
+      <dt>redo tiles <kbd>r</kbd></dt><dd>finds the tiles again + redraws all of them with the panel as it is now. use it when you're lost or something looks out of date</dd>
+      <dt>click / shift click / a</dt><dd>pick one / a range / all. ▶ plays the song from that tile</dd>
+    </dl>
+
+    <h3 id="help-sound">sound</h3>
+    <dl>
+      <dt>sensitivity</dt><dd>how loud counts as "playing". live: how hard the plate shakes. tiles: only decides which quiet bits get skipped, so on a loud song it barely changes anything</dd>
+      <dt>notes blended</dt><dd>how many of the loudest notes mix into one pattern. 1 = clean classic chladni shapes. 3+ = busier hybrid shapes, and more tiles since there are more combos</dd>
+      <dt>morph speed</dt><dd>how fast the pattern follows the music. low = slow smooth blends, a beat barely moves it. high = jumps with every note, more tiles</dd>
+      <dt>freeze <kbd>f</kbd></dt><dd>live only: stops the sand where it is</dd>
+    </dl>
+
+    <h3 id="help-plate">plate</h3>
+    <dl>
+      <dt>plate tension</dt><dd>the big one. decides which pattern each note turns into. lower = the same notes give more complex patterns with more lines. higher = simpler, bolder patterns. bass heavy songs all look alike? lower it (try 6 to 10)</dd>
+      <dt>style a / b / auto</dt><dd>every pattern has two versions (lines crossing vs lines curving into rings). auto switches between them depending on the note, a and b force one</dd>
+    </dl>
+
+    <h3 id="help-sand">sand</h3>
+    <dl>
+      <dt>grains</dt><dd>how many grains. more = denser, fuller lines, but slower and bigger svgs</dd>
+      <dt>grain size</dt><dd>size of each grain. just the look, no physics</dd>
+      <dt>shake</dt><dd>how hard grains jump around. more = fuzzy, soft, dusty lines. less = sharper, but grains might not make it to the lines</dd>
+      <dt>settle pull</dt><dd>how strongly grains slide towards the still lines. more = crisp thin lines. 0 = they only get there by bouncing</dd>
+      <dt>line thickness</dt><dd>extra shake everywhere, even on the lines. more = thicker, softer lines</dd>
+      <dt>clean strays</dt><dd>hides grains that are still bouncing between lines. more = cleaner background, only the lines stay</dd>
+      <dt>scatter</dt><dd>live only: throws all the sand back on the plate</dd>
+    </dl>
+
+    <h3 id="help-liquid">liquid</h3>
+    <dl>
+      <dt>look</dt><dd>glossy (shiny water), caustics (light patterns like at the bottom of a pool), ink lines (drawing), relief (soft grey heightmap). the svg is always ink lines whatever the look, the png keeps the look</dd>
+      <dt>shape</dt><dd>how waves cross. mandala = petals, the number of petals comes from the note's name (every c has the same). stripes / squares / hexagons / stars = fixed shape. auto = picked by thickness</dd>
+      <dt>dish size</dt><dd>bigger dish = more ripples fit inside = finer, busier pattern</dd>
+      <dt>thickness</dt><dd>only matters with shape auto: thin liquid = squares, medium = hexagons, thick = 12 star</dd>
+      <dt>wave height</dt><dd>how strong the waves look (shine, contrast). doesn't change the shape</dd>
+      <dt>shimmer + spin</dt><dd>live only: how much the waves breathe and turn. no effect on tiles</dd>
+      <dt>ink lines</dt><dd>how many lines in the ink look and in the svg. more = like a dense topo map</dd>
+      <dt>line width</dt><dd>thickness of those lines</dd>
+    </dl>
+
+    <h3 id="help-colors">colors</h3>
+    <dl>
+      <dt>swatches / grain / plate</dt><dd>grain = sand or ink color, plate = background. redraws instantly</dd>
+    </dl>
+
+    <h3 id="help-export">export (tiles)</h3>
+    <dl>
+      <dt>save to</dt><dd>a folder: pick a place once (remembered), it makes a folder named after the song in there. chrome only. downloads (zip): a zip with that same folder inside</dd>
+      <dt>format / png size</dt><dd>svg = vector, for inkscape + print at any size. png = picture, 4k is about 34cm at 300dpi</dd>
+      <dt>transparent bg</dt><dd>no background, just the grains / lines</dd>
+      <dt>style picked</dt><dd>locks the current look onto the picked tiles. then change the panel for the others. unstyle = they follow the panel again</dd>
+    </dl>
+
+    <h3 id="help-saving">saving (live)</h3>
+    <dl>
+      <dt>auto save</dt><dd>saves an svg by itself every time the pattern settles while playing</dd>
+      <dt>capture after</dt><dd>how long the pattern has to be still before it auto saves</dd>
+      <dt>s / png 4k</dt><dd>save what's on screen right now</dd>
+    </dl>
+  </dialog>
 
   <script type="module" src="src/main.js"></script>
 </body>

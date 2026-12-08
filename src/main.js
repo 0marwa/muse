@@ -151,6 +151,7 @@ function setView(name) {
   for (const v of Object.values(views)) v.el.hidden = v !== view;
   $('#hud').hidden = view === tilesView;
   showPanel();
+  if (view === tilesView && stale) { stale = false; retile(); }
   curKey = null;
   fit();
 }
@@ -267,6 +268,8 @@ addEventListener('keydown', (e) => {
   if (e.key === '2' && !liquid.broken) setView('liquid');
   if (e.key === '3') setView('tiles');
   if (e.key === 'a' && view === tilesView) $('#pickAll').click();
+  if (e.key === 'r' && view === tilesView) $('#redo').click();
+  if (e.key === 'Escape') $('#help').close();
 });
 
 // loop
@@ -367,7 +370,7 @@ function counts() {
   const n = tiles.filter((t) => t.on).length;
   $('#tileCount').textContent = tiles.length ? `${tiles.length} found` : '';
   $('#pickCount').textContent = n ? `${n} picked` : '';
-  if (frames) status(`${songName}  /  ${tiles.length} tiles  /  ${n} picked`);
+  if (frames && !dirty.size) status(`${songName}  /  ${tiles.length} tiles  /  ${n} picked`);
 }
 
 // redraw thumbnails one by one in the background so the page stays smooth
@@ -385,16 +388,19 @@ async function paint(list) {
     t.el.querySelector('canvas').getContext('2d').drawImage(drawTile(t, st, TH), 0, 0, TH, TH);
     t.el.classList.toggle('busy', dirty.has(t));
     t.el.querySelector('figcaption span:last-child').textContent = tileTag(t, st);
+    if (dirty.size) status(`updating tiles, ${dirty.size} to go ...`);
     await sleep();
   }
   painting = false;
+  counts();
 }
 
 // panel changed: re-find tiles for sound stuff, otherwise just redraw the ones following the panel
-let soon = null;
+let soon = null, stale = false;
 function changed(key) {
   if (key === 'treat') showPanel();
-  if (view !== tilesView || !frames) return;
+  if (!frames) return;
+  if (view !== tilesView) return (stale = true); // tweaked on another tab, catch up when you come back
   clearTimeout(soon);
   soon = setTimeout(() => {
     if (SOUND.includes(key)) return retile();
@@ -410,6 +416,7 @@ pick('#pngSize', 'pngSize');
 if (!liquidOk()) $('#treat [value=liquid]').disabled = true;
 if (!window.showDirectoryPicker) { $('#dest').value = P.dest = 'zip'; $('#dest [value=folder]').disabled = true; }
 
+$('#redo').onclick = () => { if (frames) { stale = false; retile(); } };
 $('#pickAll').onclick = () => { tiles.forEach((t) => setOn(t, true)); counts(); };
 $('#pickNone').onclick = () => { tiles.forEach((t) => setOn(t, false)); counts(); };
 $('#pickFlip').onclick = () => { tiles.forEach((t) => setOn(t, !t.on)); counts(); };
@@ -485,6 +492,18 @@ $('#exportPicked').onclick = async () => {
   btn.disabled = false;
   status(`saved ${p.length} tiles to ${out ? dirParent.name + '/' + songName : 'downloads/' + songName + '.zip'}`);
 };
+
+const help = $('#help');
+$('#helpBtn').onclick = () => help.showModal();
+help.onclick = (e) => { if (e.target === help) help.close(); }; // click outside to close
+for (const h of document.querySelectorAll('#panel h2[data-help]')) {
+  const b = document.createElement('button');
+  b.className = 'ask';
+  b.textContent = '✱';
+  b.title = 'what does this do';
+  b.onclick = () => { help.showModal(); $('#help-' + h.dataset.help)?.scrollIntoView({ block: 'start' }); };
+  h.append(b);
+}
 
 setView('sand');
 showDest();
