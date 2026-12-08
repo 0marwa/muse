@@ -167,7 +167,8 @@ async function loadFile(file) {
   songName = file.name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'song';
   player.src = URL.createObjectURL(file);
   $('#songName').textContent = file.name;
-  if (view === tilesView) return scan(file);
+  scan(file); // tiles get made in the background, wherever you dropped it
+  if (view === tilesView) return;
   await audio.useFile();
   setSourceUI();
   player.play();

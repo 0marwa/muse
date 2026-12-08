@@ -12,7 +12,7 @@ then open localhost:5173 in chrome
 
 ## tiles
 
-press 3, drop a song. it reads the whole song at once (a few seconds) and makes a tile every time the pattern changes
+drop a song (any tab) and press 3. it reads the whole song at once (a few seconds) and makes a tile every time the pattern changes
 
 - pick a treatment (sand or liquid) and play with the panel, the tiles update live
 - click tiles to pick them, shift click for a range, a = all
