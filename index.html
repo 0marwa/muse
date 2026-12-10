@@ -21,7 +21,7 @@
     </nav>
   </div>
   <aside id="panel">
-    <header><h1>muse</h1><button id="helpBtn" class="ask" title="what does everything do">✱ help</button></header>
+    <header><h1>muse</h1><button id="resetBtn" class="ask" title="put this tab's settings back to the start">↺ reset tab</button><button id="helpBtn" class="ask" title="what does everything do">✱ help</button></header>
     <section>
       <h2 data-help="source">source</h2>
       <div class="row">
@@ -227,6 +227,7 @@
     <header><h1>what does what</h1><button onclick="this.closest('dialog').close()">close <kbd>esc</kbd></button></header>
     <p class="dim">how it works: muse listens for the loudest notes. each note becomes a vibration pattern. sand ends up on the lines that don't move, liquid makes ripples. <b>tiles</b> = a picture every time the pattern changes in the song.</p>
     <p class="dim">in tiles: colors + looks redraw right away. sound + plate settings find the tiles again (some appear, some go). sand physics re-shakes every tile, takes a few secs. tiles marked <i>styled</i> keep their own look.</p>
+    <p class="dim">each tab (sand, liquid, ascii) remembers its own settings, so you can tune them side by side. tiles uses the settings of the tab its treatment comes from. <b>↺ reset tab</b> puts the tab you're on back to the start. a refresh resets everything.</p>
 
     <h3 id="help-source">source</h3>
     <dl>

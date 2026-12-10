@@ -33,6 +33,10 @@ on sand, liquid or ascii: load a song, set the look, hit make video. it builds t
 
 uses [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) (mit) in `vendor/` to pack the mp4, no install needed
 
+## settings per tab
+
+sand, liquid and ascii each keep their own settings (sound, colors, everything), so tweak one without wrecking the others. tiles uses the settings of its treatment's tab. ↺ reset tab = back to the start for that tab, refresh = all tabs
+
 ## keys
 
 1 = sand

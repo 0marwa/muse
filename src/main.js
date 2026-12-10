@@ -41,6 +41,7 @@ const liquid = new Liquid($('#gl'));
 let frozen = false, drive = 0, songName = 'live';
 
 // controls
+const syncs = []; // put the panel back in line with P (after switching tabs / reset)
 function slider(parent, key, label, min, max, step, fmt = (v) => v) {
   const w = document.createElement('div');
   w.className = 'slider';
@@ -53,6 +54,7 @@ function slider(parent, key, label, min, max, step, fmt = (v) => v) {
     if (key === 'grains') sand.resize(P.grains);
     changed(key);
   };
+  syncs.push(() => { inp.value = P[key]; span.textContent = fmt(P[key]); });
   $(parent).append(w);
 }
 const pct = (v) => Math.round(v * 100) + '%';
@@ -109,6 +111,36 @@ for (const [id, k] of [['autoCap', 'autoCap'], ['skipDup', 'skipDup'], ['transpa
   el.checked = P[k];
   el.onchange = () => { P[k] = el.checked; changed(k); };
 }
+
+// each tab (sand / liquid / ascii) keeps its own settings. tiles uses the ones of its treatment.
+// only saving + tile finding stuff is shared. gone on refresh
+const SHARED = ['autoCap', 'hold', 'skipDup', 'treat', 'tileHold', 'dest', 'format', 'pngSize', 'transparent'];
+const DEFAULTS = { ...P };
+const LOOK = Object.keys(P).filter((k) => !SHARED.includes(k));
+const grab = (src) => Object.fromEntries(LOOK.map((k) => [k, src[k]]));
+const looks = {};
+let lookNow = 'sand';
+
+syncs.push(() => {
+  for (const k of ['family', 'look', 'asciiFrom', 'ramp', 'pattern', 'chars', 'fg', 'bg']) $('#' + k).value = P[k];
+  $('#chars').hidden = P.ramp !== 'custom';
+});
+
+function applyLook(next) {
+  const was = { ...P };
+  Object.assign(P, next);
+  syncs.forEach((f) => f());
+  if (P.grains !== was.grains) sand.resize(P.grains);
+  if (P.family !== was.family) mixer.clear();
+  for (const k of LOOK) if (P[k] !== was[k]) changed(k);
+}
+function useLook(name) {
+  if (name === lookNow) return;
+  looks[lookNow] = grab(P);
+  lookNow = name;
+  applyLook(looks[name] || grab(DEFAULTS));
+}
+$('#resetBtn').onclick = () => applyLook(grab(DEFAULTS));
 
 // views
 const sandView = {
@@ -186,6 +218,7 @@ function showPanel() {
 
 function setView(name) {
   view = views[name];
+  useLook(view === tilesView ? P.treat : name);
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.view === name);
   for (const v of Object.values(views)) v.el.hidden = v !== view;
   $('#hud').hidden = view === tilesView;
@@ -397,6 +430,7 @@ async function scan(file) {
 // sound settings changed (or new song): find tiles again, keep picks + styles that land at the same time
 function retile() {
   if (!frames) return;
+  refind = false;
   const old = tiles;
   tiles = findTiles(frames, P);
   for (const t of tiles) {
@@ -466,20 +500,21 @@ async function paint(list) {
 }
 
 // panel changed: re-find tiles for sound stuff, otherwise just redraw the ones following the panel
-let soon = null, stale = false;
+let soon = null, stale = false, refind = false;
 function changed(key) {
   if (key === 'treat' || key === 'asciiFrom') showPanel();
   if (!frames) return;
+  if (SOUND.includes(key)) refind = true;
   if (view !== tilesView) return (stale = true); // tweaked on another tab, catch up when you come back
   clearTimeout(soon);
   soon = setTimeout(() => {
-    if (SOUND.includes(key)) return retile();
+    if (refind) return retile();
     if (['transparent', 'dest', 'format', 'pngSize'].includes(key)) return;
     paint(tiles.filter((t) => !t.style));
   }, 120);
 }
 
-pick('#treat', 'treat');
+pick('#treat', 'treat', () => useLook(P.treat));
 pick('#dest', 'dest', showDest);
 pick('#format', 'format');
 pick('#pngSize', 'pngSize');

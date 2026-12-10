@@ -83,7 +83,7 @@ input[type=color] { width: 28px; height: 22px; border: 1px solid var(--line); ba
 .tile .play { position: absolute; top: 4px; right: 4px; padding: 0 6px; background: #000a; border: none; }
 
 button.ask { border: none; padding: 0 4px; color: var(--accent); font-size: 11px; }
-header .ask { margin-left: auto; }
+header #resetBtn { margin-left: auto; }
 h2 button.ask { margin-left: 4px; opacity: 0.6; }
 h2 button.ask:hover { opacity: 1; }
 #help { width: min(680px, calc(100vw - 32px)); max-height: 80vh; padding: 0 24px 24px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; font: 13px/1.5 var(--mono); }
