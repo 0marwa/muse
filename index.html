@@ -7,20 +7,23 @@
   <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
-  <aside id="panel">
-    <header><h1>muse</h1><span>see sound</span><button id="helpBtn" class="ask" title="what does everything do">✱ help</button></header>
+  <div id="top">
+    <div id="topLeft">
+      <label class="btn file on">load song<input type="file" id="file" accept="audio/*"></label>
+      <span id="songName" class="dim">or drop a song anywhere</span>
+      <audio id="player"></audio>
+    </div>
     <nav id="tabs">
       <button data-view="sand" class="on">sand <kbd>1</kbd></button>
       <button data-view="liquid">liquid <kbd>2</kbd></button>
       <button data-view="ascii">ascii <kbd>3</kbd></button>
       <button data-view="tiles">tiles <kbd>4</kbd></button>
     </nav>
-
+  </div>
+  <aside id="panel">
+    <header><h1>muse</h1><button id="helpBtn" class="ask" title="what does everything do">✱ help</button></header>
     <section>
       <h2 data-help="source">source</h2>
-      <label class="btn file">load song<input type="file" id="file" accept="audio/*"></label>
-      <div id="songName" class="dim">or drop a song anywhere</div>
-      <audio id="player" controls></audio>
       <div class="row">
         <button id="mic">mic</button>
         <button id="tone">test tone</button>
@@ -112,7 +115,7 @@
       <h2 data-help="colors">colors</h2>
       <div class="row" id="swatches"></div>
       <div class="row colors">
-        <label>grain <input type="color" id="fg" value="#d9c7a3"></label>
+        <label>grain <input type="color" id="fg" value="#ffb8d9"></label>
         <label>plate <input type="color" id="bg" value="#0e0d0c"></label>
       </div>
     </section>
@@ -199,6 +202,12 @@
     <canvas id="cv"></canvas>
     <canvas id="gl" hidden></canvas>
     <canvas id="asc" hidden></canvas>
+    <div id="prog" hidden>
+      <button id="playBtn" title="play / pause (space)">▶</button>
+      <span id="tNow">0:00</span>
+      <div id="bar"><div id="progFill"></div></div>
+      <span id="tEnd">0:00</span>
+    </div>
     <div id="hud"></div>
     <div id="tiles" hidden>
       <div id="tileBar">

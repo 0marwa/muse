@@ -18,13 +18,14 @@ const P = {
   // ascii
   asciiFrom: 'sand', ramp: 'classic', chars: ' .oO@', cols: 90, density: 1,
   // shared
-  fg: '#d9c7a3', bg: '#0e0d0c', transparent: false,
+  fg: '#ffb8d9', bg: '#0e0d0c', transparent: false,
   autoCap: false, hold: 1.2, skipDup: true,
   // tiles
   treat: 'sand', tileHold: 0.4, dest: 'folder', format: 'svg', pngSize: 4096,
 };
 
 const PALETTES = {
+  muse: ['#ffb8d9', '#0e0d0c'],
   sand: ['#d9c7a3', '#0e0d0c'],
   ink: ['#1a1917', '#f1ece2'],
   salt: ['#f4f2ea', '#1c2a47'],
@@ -188,6 +189,7 @@ function setView(name) {
   for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('on', b.dataset.view === name);
   for (const v of Object.values(views)) v.el.hidden = v !== view;
   $('#hud').hidden = view === tilesView;
+  showProg();
   showPanel();
   if (view === tilesView && stale) { stale = false; retile(); }
   curKey = null;
@@ -206,6 +208,8 @@ async function loadFile(file) {
   songName = file.name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'song';
   player.src = URL.createObjectURL(file);
   $('#songName').textContent = file.name;
+  $('#songName').classList.remove('dim');
+  showProg();
   scan(file); // tiles get made in the background, wherever you dropped it
   if (view === tilesView) return;
   await audio.useFile();
@@ -215,7 +219,27 @@ async function loadFile(file) {
 $('#file').onchange = (e) => loadFile(e.target.files[0]);
 addEventListener('dragover', (e) => e.preventDefault());
 addEventListener('drop', (e) => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); });
-player.onplay = async () => { if (audio.mode !== 'file') { await audio.useFile(); setSourceUI(); } };
+player.onplay = async () => { $('#playBtn').textContent = '❚❚'; if (audio.mode !== 'file') { await audio.useFile(); setSourceUI(); } };
+player.onpause = () => ($('#playBtn').textContent = '▶');
+$('#playBtn').onclick = () => (player.paused ? player.play() : player.pause());
+
+// progress bar on the bottom edge of the canvas, click to jump
+const showProg = () => {
+  const has = !!player.src;
+  $('#prog').hidden = !has || view === tilesView;
+};
+showProg();
+const mss = (t) => (Number.isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '0:00');
+const seek = (e) => {
+  if (!player.duration) return;
+  const r = $('#bar').getBoundingClientRect();
+  player.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * player.duration;
+};
+// click or drag along the bar
+$('#bar').onpointerdown = (e) => { $('#bar').setPointerCapture(e.pointerId); $('#bar').classList.add('drag'); seek(e); };
+$('#bar').onpointermove = (e) => { if ($('#bar').classList.contains('drag')) seek(e); };
+$('#bar').onpointerup = $('#bar').onpointercancel = () => $('#bar').classList.remove('drag');
+player.onloadedmetadata = () => ($('#tEnd').textContent = mss(player.duration));
 
 $('#mic').onclick = async () => {
   if (audio.mode === 'mic') audio.stop();
@@ -234,7 +258,8 @@ $('#toneHz').oninput = () => { $('#toneVal').textContent = toneHz() + ' hz'; aud
 // canvas size
 function fit() {
   const st = $('#stage');
-  const css = Math.floor(Math.min(st.clientWidth, st.clientHeight) - 48);
+  const css = Math.floor(Math.min(st.clientWidth - 48, st.clientHeight - 120)); // room under it for the player
+  st.style.setProperty('--css', css + 'px');
   view.fit(css, devicePixelRatio);
 }
 addEventListener('resize', fit);
@@ -318,6 +343,10 @@ function frame(now) {
   let peaks = [], rms = 0;
   if (audio.mode) ({ peaks, rms } = audio.analyse(P.modes));
   drive += (Math.min(1.5, rms * P.gain) - drive) * 0.15;
+  if (player.duration) {
+    $('#progFill').style.width = (player.currentTime / player.duration) * 100 + '%';
+    $('#tNow').textContent = mss(player.currentTime);
+  }
   if (view === tilesView || making) { last = now; return requestAnimationFrame(frame); }
   view.update(peaks, dt);
   view.draw();
