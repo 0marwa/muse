@@ -10,7 +10,7 @@ import { asciiLines, asciiCanvas, asciiSVG, asciiText } from './ascii.js';
 
 const FFT = 16384; // same as the live analyser
 const HOP = 0.1; // seconds between frames
-const RATE = 44100;
+const RATE = 48000; // what most macs run at, and what video audio wants
 const SETTLE = 260; // sand steps to settle a tile from scratch
 
 // ---------- reading the song ----------
@@ -46,31 +46,20 @@ function makeFFT(n) {
   };
 }
 
-// song file -> list of frames {t, rms, peaks}, same numbers the live analyser gives
-export async function readSong(file, onProgress) {
-  const ctx = new OfflineAudioContext(1, 1, RATE);
-  const buf = await ctx.decodeAudioData(await file.arrayBuffer());
-  const len = buf.length, ch = buf.numberOfChannels;
-  const mono = new Float32Array(len);
-  for (let c = 0; c < ch; c++) {
-    const d = buf.getChannelData(c);
-    for (let i = 0; i < len; i++) mono[i] += d[i] / ch;
-  }
-
+// listens to a song like the live analyser does, but at any moment you ask for
+export function listener(mono, rate) {
   const fft = makeFFT(FFT);
   const win = new Float64Array(FFT); // blackman, like the analyser
   for (let i = 0; i < FFT; i++) win[i] = 0.42 - 0.5 * Math.cos((2 * Math.PI * i) / FFT) + 0.08 * Math.cos((4 * Math.PI * i) / FFT);
   const re = new Float64Array(FFT), im = new Float64Array(FFT);
   const smooth = new Float64Array(FFT / 2), db = new Float32Array(FFT / 2);
-  const hop = Math.round(HOP * RATE), binHz = RATE / FFT;
-
-  const frames = [];
-  const total = Math.max(1, Math.floor((len - FFT) / hop) + 1);
-  for (let n = 0; n < total; n++) {
-    const pos = n * hop;
+  const binHz = rate / FFT;
+  // the sound right before time t: loudness + up to 12 loudest notes
+  return (t) => {
+    const end = Math.round(t * rate);
     let rms = 0;
     for (let i = 0; i < FFT; i++) {
-      const v = mono[pos + i] || 0;
+      const v = mono[end - FFT + i] || 0;
       rms += v * v;
       re[i] = v * win[i];
       im[i] = 0;
@@ -80,11 +69,33 @@ export async function readSong(file, onProgress) {
       smooth[i] = 0.5 * smooth[i] + (0.5 * Math.hypot(re[i], im[i])) / FFT;
       db[i] = 20 * Math.log10(smooth[i] + 1e-12);
     }
-    frames.push({ t: (pos + FFT) / RATE, rms: Math.sqrt(rms / FFT), peaks: findPeaks(db, binHz, 12) });
-    if (n % 40 === 39) { onProgress?.(n / total); await new Promise((r) => setTimeout(r)); }
+    return { t, rms: Math.sqrt(rms / FFT), peaks: findPeaks(db, binHz, 12) };
+  };
+}
+
+export async function decodeSong(file) {
+  const buf = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await file.arrayBuffer());
+  const len = buf.length, ch = buf.numberOfChannels;
+  const mono = new Float32Array(len);
+  for (let c = 0; c < ch; c++) {
+    const d = buf.getChannelData(c);
+    for (let i = 0; i < len; i++) mono[i] += d[i] / ch;
+  }
+  return { buf, mono, rate: RATE, duration: len / RATE };
+}
+
+// song file -> list of frames {t, rms, peaks}, same numbers the live analyser gives
+export async function readSong(file, onProgress) {
+  const song = await decodeSong(file);
+  const hear = listener(song.mono, RATE);
+  const frames = [];
+  const total = Math.max(1, Math.floor(song.duration / HOP));
+  for (let n = 1; n <= total; n++) {
+    frames.push(hear(n * HOP));
+    if (n % 40 === 0) { onProgress?.(n / total); await new Promise((r) => setTimeout(r)); }
   }
   onProgress?.(1);
-  return { frames, duration: len / RATE };
+  return { frames, song };
 }
 
 // frames -> tiles. runs the same mixers as live, so tiles match what you'd see playing it

@@ -149,6 +149,34 @@
     </section>
 
     <section data-view="live">
+      <h2 data-help="video">video</h2>
+      <div class="row">
+        <select id="vShape">
+          <option value="square">square 1:1</option>
+          <option value="story">story 9:16</option>
+          <option value="wide">wide 16:9</option>
+        </select>
+        <select id="vSize">
+          <option value="1080">1080p</option>
+          <option value="2160">4k</option>
+        </select>
+        <select id="vFps">
+          <option value="30">30 fps</option>
+          <option value="60">60 fps</option>
+        </select>
+      </div>
+      <div class="row times">
+        <label>from <input type="text" id="vFrom" value="0:00"></label>
+        <label>to <input type="text" id="vTo" placeholder="end"></label>
+      </div>
+      <div class="row">
+        <button id="vGo" class="on">make video</button>
+        <button id="vStop" hidden>cancel</button>
+      </div>
+      <div id="vStatus" class="dim">makes the song with what's on screen (this tab's look + settings)</div>
+    </section>
+
+    <section data-view="live">
       <h2 data-help="saving">saving <span id="capCount" class="dim"></span></h2>
       <label class="check"><input type="checkbox" id="autoCap"> auto save when the pattern changes</label>
       <label class="check"><input type="checkbox" id="skipDup"> skip repeats</label>
@@ -264,6 +292,16 @@
       <dt>format / png size</dt><dd>svg = vector, for inkscape + print at any size. png = picture, 4k is about 34cm at 300dpi. txt = ascii tiles as plain text</dd>
       <dt>transparent bg</dt><dd>no background, just the grains / lines</dd>
       <dt>style picked</dt><dd>locks the current look onto the picked tiles. then change the panel for the others. unstyle = they follow the panel again</dd>
+    </dl>
+
+    <h3 id="help-video">video</h3>
+    <dl>
+      <dt>make video</dt><dd>makes an mp4 of the loaded song with the look of the tab you're on (sand, liquid or ascii) and the panel as it is. the song is the sound. it doesn't play in real time, it builds every frame one by one, so no lag and it's usually quicker than the song. keep the tab open while it works</dd>
+      <dt>shape</dt><dd>square for posts, story 9:16 for stories + reels (pattern in the middle, background color around), wide 16:9 for youtube / screens</dd>
+      <dt>1080p / 4k</dt><dd>4k is sharp enough for big screens + print stills, but takes ~4x longer and the file is ~4x bigger</dd>
+      <dt>30 / 60 fps</dt><dd>60 = smoother sand, takes 2x longer</dd>
+      <dt>from / to</dt><dd>only a piece of the song, like 1:02 to 1:32. empty "to" = until the end</dd>
+      <dt>where it goes</dt><dd>chrome asks where to save it. other browsers: downloads. needs a browser that can make video (chrome, edge, safari 17+)</dd>
     </dl>
 
     <h3 id="help-saving">saving (live)</h3>

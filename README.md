@@ -27,6 +27,12 @@ drop a song (any tab) and press 4. it reads the whole song at once (a few second
 - ✱ help (top of the panel, or next to each section) explains every setting
 - fewer / more tiles: skip repeats, new tile after, and plate tension (lower = more variety)
 
+## video
+
+on sand, liquid or ascii: load a song, set the look, hit make video. it builds the mp4 frame by frame with the song as sound (square, story 9:16 or wide, 1080p or 4k, 30 or 60 fps, or just a piece of the song). quicker than the song itself, keep the tab open while it works. chrome asks where to save, other browsers put it in downloads
+
+uses [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) (mit) in `vendor/` to pack the mp4, no install needed
+
 ## keys
 
 1 = sand

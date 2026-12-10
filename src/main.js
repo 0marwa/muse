@@ -4,6 +4,7 @@ import { renderTo, toSVG, toCanvas } from './render.js';
 import { Liquid } from './liquid.js';
 import { readSong, findTiles, drawTile, tileSVG, tileText, tileTag, liquidOk, zip, remember, recall } from './tiles.js';
 import { asciiLines, asciiDraw, asciiSVG } from './ascii.js';
+import { makeVideo, videoOk } from './video.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -317,7 +318,7 @@ function frame(now) {
   let peaks = [], rms = 0;
   if (audio.mode) ({ peaks, rms } = audio.analyse(P.modes));
   drive += (Math.min(1.5, rms * P.gain) - drive) * 0.15;
-  if (view === tilesView) { last = now; return requestAnimationFrame(frame); }
+  if (view === tilesView || making) { last = now; return requestAnimationFrame(frame); }
   view.update(peaks, dt);
   view.draw();
 
@@ -338,7 +339,7 @@ function frame(now) {
 }
 // tiles
 // song -> tiles in a grid, pick the ones you like, export them in a folder named after the song
-let frames = null, tiles = [], lastClick = -1, gen = 0, dirParent = null;
+let frames = null, tiles = [], lastClick = -1, gen = 0, dirParent = null, song = null;
 const SOUND = ['gain', 'modes', 'morph', 'base', 'family', 'tileHold', 'skipDup'];
 const SANDPHYS = ['grains', 'shake', 'pull', 'body'];
 const TH = 300; // thumbnail px
@@ -348,6 +349,7 @@ const sleep = () => new Promise((r) => setTimeout(r));
 
 async function scan(file) {
   frames = null;
+  song = null;
   showDest();
   tiles = [];
   $('#grid').innerHTML = '';
@@ -359,6 +361,7 @@ async function scan(file) {
   } catch (e) { return status('could not read that file: ' + e.message); }
   if (g !== gen) return;
   frames = res.frames;
+  song = res.song;
   retile();
 }
 
@@ -532,6 +535,64 @@ $('#exportPicked').onclick = async () => {
   btn.disabled = false;
   status(`saved ${p.length} tiles to ${out ? dirParent.name + '/' + songName : 'downloads/' + songName + '.zip'}`);
 };
+
+// video
+let making = null;
+const vStatus = (t) => ($('#vStatus').textContent = t);
+const toSec = (s, dflt) => {
+  s = (s || '').trim();
+  if (!s) return dflt;
+  const p = s.split(':').map(Number);
+  const v = p.length > 1 ? p[0] * 60 + p[1] : p[0];
+  return Number.isFinite(v) ? v : dflt;
+};
+const SHAPES = { square: [1, 1], story: [9, 16], wide: [16, 9] };
+if (!videoOk()) { $('#vGo').disabled = true; vStatus('this browser cant make video, try chrome'); }
+
+$('#vGo').onclick = async () => {
+  if (!song) return vStatus(songName === 'live' || songName === 'mic' || songName === 'tone' ? 'load a song first' : 'still reading the song, one sec');
+  const look = view.name;
+  const base = +$('#vSize').value, [a, b] = SHAPES[$('#vShape').value];
+  const width = a >= b ? Math.round((base * a) / b / 2) * 2 : base;
+  const height = b > a ? Math.round((base * b) / a / 2) * 2 : base;
+  const fps = +$('#vFps').value;
+  const from = toSec($('#vFrom').value, 0), to = toSec($('#vTo').value, song.duration);
+  if (to - from < 0.5) return vStatus('from has to be before to');
+  const name = `${songName}_${look}_${width}x${height}.mp4`;
+
+  // chrome: pick where it goes first, then it writes straight in there (no giant file in memory)
+  let out = null;
+  if (window.showSaveFilePicker) {
+    try {
+      const fh = await window.showSaveFilePicker({ suggestedName: name, startIn: dirParent || 'videos', types: [{ description: 'video', accept: { 'video/mp4': ['.mp4'] } }] });
+      out = await fh.createWritable();
+    } catch (e) { if (e.name === 'AbortError') return vStatus('cancelled'); }
+  }
+
+  making = new AbortController();
+  $('#vGo').hidden = true;
+  $('#vStop').hidden = false;
+  vStatus('starting ...');
+  const mins = (s) => (s > 60 ? `${Math.floor(s / 60)}m${String(Math.round(s % 60)).padStart(2, '0')}s` : `${Math.round(s)}s`);
+  try {
+    const res = await makeVideo({
+      song, P: { ...P }, look, width, height, fps, from, to, out, signal: making.signal,
+      onProgress: (p, left) => vStatus(`making ${look} video  ${Math.round(p * 100)}%  ~${mins(left)} left`),
+    });
+    if (!res) vStatus('cancelled');
+    else {
+      if (res instanceof Blob) download(name, res);
+      vStatus(`done: ${name}`);
+    }
+  } catch (e) {
+    console.error(e);
+    vStatus('video failed: ' + e.message);
+  }
+  making = null;
+  $('#vGo').hidden = false;
+  $('#vStop').hidden = true;
+};
+$('#vStop').onclick = () => making?.abort();
 
 const help = $('#help');
 $('#helpBtn').onclick = () => help.showModal();
