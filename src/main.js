@@ -223,6 +223,7 @@ function setView(name) {
   for (const v of Object.values(views)) v.el.hidden = v !== view;
   $('#hud').hidden = view === tilesView;
   showProg();
+  $('#acts').hidden = view === tilesView;
   showPanel();
   if (view === tilesView && stale) { stale = false; retile(); }
   curKey = null;
@@ -291,7 +292,7 @@ $('#toneHz').oninput = () => { $('#toneVal').textContent = toneHz() + ' hz'; aud
 // canvas size
 function fit() {
   const st = $('#stage');
-  const css = Math.floor(Math.min(st.clientWidth - 48, st.clientHeight - 120)); // room under it for the player
+  const css = Math.floor(Math.min(st.clientWidth - 48, st.clientHeight - 132 - 24)); // stage padding keeps room for the player + buttons
   st.style.setProperty('--css', css + 'px');
   view.fit(css, devicePixelRatio);
 }
@@ -335,7 +336,7 @@ function capture(auto = false) {
   count();
   if (!auto || dir) writeOut(name, svg, 'image/svg+xml');
 }
-const count = () => ($('#capCount').textContent = caps.length ? `${caps.length} saved` : '');
+const count = () => ($('#capCount').textContent = caps.length ? caps.length : '');
 
 $('#snapSvg').onclick = () => capture(false);
 $('#snapPng').onclick = () => {
@@ -641,7 +642,10 @@ $('#vGo').onclick = async () => {
   try {
     const res = await makeVideo({
       song, P: { ...P }, look, width, height, fps, from, to, out, signal: making.signal,
-      onProgress: (p, left) => vStatus(`making ${look} video  ${Math.round(p * 100)}%  ~${mins(left)} left`),
+      onProgress: (p, left) => {
+        vStatus(`making ${look} video  ${Math.round(p * 100)}%  ~${mins(left)} left`);
+        $('#videoBtn').textContent = `video ${Math.round(p * 100)}%`;
+      },
     });
     if (!res) vStatus('cancelled');
     else {
@@ -653,15 +657,24 @@ $('#vGo').onclick = async () => {
     vStatus('video failed: ' + e.message);
   }
   making = null;
+  $('#videoBtn').textContent = 'make video';
   $('#vGo').hidden = false;
   $('#vStop').hidden = true;
 };
 $('#vStop').onclick = () => making?.abort();
 
+// video + saving popups, opened from the buttons under the canvas
+for (const [btn, pop] of [['#videoBtn', '#videoPop'], ['#savesBtn', '#savesPop']]) {
+  const d = $(pop);
+  $(btn).onclick = () => d.showModal();
+  d.querySelector('.x').onclick = () => d.close();
+  d.onclick = (e) => { if (e.target === d) d.close(); }; // click outside to close
+}
+
 const help = $('#help');
 $('#helpBtn').onclick = () => help.showModal();
 help.onclick = (e) => { if (e.target === help) help.close(); }; // click outside to close
-for (const h of document.querySelectorAll('#panel h2[data-help]')) {
+for (const h of document.querySelectorAll('#panel h2[data-help], .pop h2[data-help]')) {
   const b = document.createElement('button');
   b.className = 'ask';
   b.textContent = '✱';

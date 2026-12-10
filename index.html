@@ -151,51 +151,6 @@
       <div id="destName" class="dim"></div>
     </section>
 
-    <section data-view="live">
-      <h2 data-help="video">video</h2>
-      <div class="row">
-        <select id="vShape">
-          <option value="square">square 1:1</option>
-          <option value="story">story 9:16</option>
-          <option value="wide">wide 16:9</option>
-        </select>
-        <select id="vSize">
-          <option value="1080">1080p</option>
-          <option value="2160">4k</option>
-        </select>
-        <select id="vFps">
-          <option value="30">30 fps</option>
-          <option value="60">60 fps</option>
-        </select>
-      </div>
-      <div class="row times">
-        <label>from <input type="text" id="vFrom" value="0:00"></label>
-        <label>to <input type="text" id="vTo" placeholder="end"></label>
-      </div>
-      <div class="row">
-        <button id="vGo" class="on">make video</button>
-        <button id="vStop" hidden>cancel</button>
-      </div>
-      <div id="vStatus" class="dim">makes the song with what's on screen (this tab's look + settings)</div>
-    </section>
-
-    <section data-view="live">
-      <h2 data-help="saving">saving <span id="capCount" class="dim"></span></h2>
-      <label class="check"><input type="checkbox" id="autoCap"> auto save when the pattern changes</label>
-      <label class="check"><input type="checkbox" id="skipDup"> skip repeats</label>
-      <label class="check"><input type="checkbox" id="transparent"> transparent bg</label>
-      <div id="capCtl"></div>
-      <div class="row">
-        <button id="snapSvg">save svg <kbd>s</kbd></button>
-        <button id="snapPng">png 4k</button>
-      </div>
-      <div class="row">
-        <button id="pickDir">pick folder</button>
-        <button id="saveAll">save all</button>
-        <button id="clearCaps">clear</button>
-      </div>
-      <div id="gallery"></div>
-    </section>
   </aside>
 
   <main id="stage">
@@ -207,6 +162,12 @@
       <span id="tNow">0:00</span>
       <div id="bar"><div id="progFill"></div></div>
       <span id="tEnd">0:00</span>
+    </div>
+    <div id="acts">
+      <button id="snapSvg" title="save what's on screen as svg">save svg <kbd>s</kbd></button>
+      <button id="snapPng" title="save what's on screen as a 4k png">png 4k</button>
+      <button id="savesBtn" title="auto save, folder, everything saved so far">⚙ saves <span id="capCount" class="dim"></span></button>
+      <button id="videoBtn" class="on" title="make an mp4 of the song with this look">make video</button>
     </div>
     <div id="hud"></div>
     <div id="tiles" hidden>
@@ -222,6 +183,48 @@
       <div id="grid"></div>
     </div>
   </main>
+
+  <dialog id="videoPop" class="pop" autofocus>
+    <header><h2 data-help="video">make a video</h2><button class="x" title="close (esc)">✕</button></header>
+    <div class="row">
+      <select id="vShape">
+        <option value="square">square 1:1</option>
+        <option value="story">story 9:16</option>
+        <option value="wide">wide 16:9</option>
+      </select>
+      <select id="vSize">
+        <option value="1080">1080p</option>
+        <option value="2160">4k</option>
+      </select>
+      <select id="vFps">
+        <option value="30">30 fps</option>
+        <option value="60">60 fps</option>
+      </select>
+    </div>
+    <div class="row times">
+      <label>from <input type="text" id="vFrom" value="0:00"></label>
+      <label>to <input type="text" id="vTo" placeholder="end"></label>
+    </div>
+    <div class="row">
+      <button id="vGo" class="on">make video</button>
+      <button id="vStop" hidden>cancel</button>
+    </div>
+    <div id="vStatus" class="dim">makes the song with what's on screen (this tab's look + settings)</div>
+  </dialog>
+
+  <dialog id="savesPop" class="pop" autofocus>
+    <header><h2 data-help="saving">saving</h2><button class="x" title="close (esc)">✕</button></header>
+    <label class="check"><input type="checkbox" id="autoCap"> auto save when the pattern changes</label>
+    <label class="check"><input type="checkbox" id="skipDup"> skip repeats</label>
+    <label class="check"><input type="checkbox" id="transparent"> transparent bg</label>
+    <div id="capCtl"></div>
+    <div class="row">
+      <button id="pickDir">pick folder</button>
+      <button id="saveAll">save all</button>
+      <button id="clearCaps">clear</button>
+    </div>
+    <div id="gallery"></div>
+  </dialog>
 
   <dialog id="help">
     <header><h1>what does what</h1><button onclick="this.closest('dialog').close()">close <kbd>esc</kbd></button></header>
