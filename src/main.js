@@ -275,9 +275,32 @@ $('#bar').onpointermove = (e) => { if ($('#bar').classList.contains('drag')) see
 $('#bar').onpointerup = $('#bar').onpointercancel = () => $('#bar').classList.remove('drag');
 player.onloadedmetadata = () => ($('#tEnd').textContent = mss(player.duration));
 
+// input picker: names only show up once the mic is allowed
+const micDev = $('#micDev');
+let savedDev = '';
+try { savedDev = localStorage.getItem('muse.micDev') || ''; } catch {}
+async function listInputs() {
+  let devs = [];
+  try { devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput' && d.deviceId !== 'default'); } catch {}
+  const keep = micDev.value || savedDev;
+  micDev.innerHTML = '<option value="">input: default</option>' +
+    devs.map((d, i) => `<option value="${d.deviceId}">input: ${(d.label || 'input ' + (i + 1)).toLowerCase()}</option>`).join('');
+  if ([...micDev.options].some((o) => o.value === keep)) micDev.value = keep;
+}
+listInputs();
+navigator.mediaDevices?.addEventListener?.('devicechange', listInputs);
+async function startMic() {
+  try { songName = 'mic'; await audio.useMic(micDev.value); }
+  catch (e) { alert('mic blocked: ' + e.message); }
+  listInputs();
+}
+micDev.onchange = async () => {
+  try { localStorage.setItem('muse.micDev', micDev.value); } catch {}
+  if (audio.mode === 'mic') { await startMic(); setSourceUI(); }
+};
 $('#mic').onclick = async () => {
   if (audio.mode === 'mic') audio.stop();
-  else { try { songName = 'mic'; await audio.useMic(); } catch (e) { alert('mic blocked: ' + e.message); } }
+  else await startMic();
   setSourceUI();
 };
 const toneHz = () => Math.round(40 * Math.pow(3000 / 40, $('#toneHz').value / 1000));

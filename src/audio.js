@@ -37,10 +37,13 @@ export class AudioEngine {
     await this.ctx.resume();
   }
 
-  async useMic() {
+  async useMic(deviceId) {
     this.ensure(); this._reset(); this.player.pause();
     this.micStream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      audio: {
+        echoCancellation: false, noiseSuppression: false, autoGainControl: false,
+        ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
+      },
     });
     this.micSrc = this.ctx.createMediaStreamSource(this.micStream);
     this.micSrc.connect(this.an); // dont send to speakers or it feeds back

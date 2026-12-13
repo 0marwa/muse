@@ -119,3 +119,4 @@ input[type=text] { font: inherit; color: var(--text); background: transparent; b
   #panel { border-right: none; border-top: 1px solid var(--line); }
 }
 .pop:focus-visible { outline: none; }
+#micDev { min-width: 0; max-width: 100%; text-overflow: ellipsis; }

@@ -28,6 +28,7 @@
         <button id="mic">mic</button>
         <button id="tone">test tone</button>
       </div>
+      <div class="row"><select id="micDev" title="what the mic button listens to"><option value="">input: default</option></select></div>
       <div class="slider"><label>tone<span id="toneVal"></span></label><input type="range" id="toneHz" min="0" max="1000" value="500"></div>
     </section>
 
@@ -236,6 +237,7 @@
     <dl>
       <dt>load song / drop</dt><dd>plays the song and makes its tiles in the background (press 4 to see them)</dd>
       <dt>mic</dt><dd>listens to the room. sing, play something, hold your phone to it</dd>
+      <dt>input</dt><dd>which input the mic button listens to. pick blackhole to hear whatever your computer plays (spotify, youtube, anything) clean, no room noise. setup: install blackhole 2ch, then in audio midi setup make a multi-output device with your speakers + blackhole and set it as your output</dd>
       <dt>test tone</dt><dd>one clean note, good to see what a single pattern looks like. the slider picks the note</dd>
     </dl>
 
