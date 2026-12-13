@@ -5,16 +5,20 @@ import { Liquid } from './liquid.js';
 import { readSong, findTiles, drawTile, tileSVG, tileText, tileTag, liquidOk, zip, remember, recall } from './tiles.js';
 import { asciiLines, asciiDraw, asciiSVG } from './ascii.js';
 import { makeVideo, videoOk } from './video.js';
+import { Beat } from './beat.js';
+import { Vibes } from './vibes.js';
 
 const $ = (s) => document.querySelector(s);
 
 const P = {
   // sound
-  gain: 6, modes: 3, morph: 0.12,
+  gain: 6, modes: 3, morph: 0.12, kickSens: 1.5, kickHit: 1,
   // sand
   grains: 40000, size: 2.2, shake: 0.012, pull: 0.0012, body: 0.12, clean: 0, base: 18, family: 'auto',
   // liquid
   look: 'glossy', pattern: 'mandala', dish: 8, visc: 0.2, height: 1, shimmer: 0.6, drift: 0.03, levels: 6, line: 1.2,
+  // vibes
+  vBoom: 1.2, vEvery: 8, vSpin: 0.3, vShimmer: 1, vGlue: 1, vMorph: 0.35, vShapes: 'all',
   // ascii
   asciiFrom: 'sand', ramp: 'classic', chars: ' .oO@', cols: 90, density: 1,
   // shared
@@ -36,9 +40,12 @@ const PALETTES = {
 const player = $('#player');
 const audio = new AudioEngine(player);
 const sand = new Sand(P.grains);
+const vibes = new Vibes(P.grains);
 const mixer = new ModeMixer();
 const liquid = new Liquid($('#gl'));
 let frozen = false, drive = 0, songName = 'live';
+const beat = new Beat();
+let feel = { rms: 0, bass: 0, high: 0, t: 0 };
 
 // controls
 const syncs = []; // put the panel back in line with P (after switching tabs / reset)
@@ -51,7 +58,7 @@ function slider(parent, key, label, min, max, step, fmt = (v) => v) {
   inp.oninput = () => {
     P[key] = +inp.value;
     span.textContent = fmt(P[key]);
-    if (key === 'grains') sand.resize(P.grains);
+    if (key === 'grains') { sand.resize(P.grains); vibes.resize(P.grains); }
     changed(key);
   };
   syncs.push(() => { inp.value = P[key]; span.textContent = fmt(P[key]); });
@@ -62,6 +69,8 @@ const pct = (v) => Math.round(v * 100) + '%';
 slider('#soundCtl', 'gain', 'sensitivity', 1, 20, 0.5);
 slider('#soundCtl', 'modes', 'notes blended', 1, 6, 1);
 slider('#soundCtl', 'morph', 'morph speed', 0.01, 0.5, 0.01);
+slider('#soundCtl', 'kickSens', 'kick pickiness', 0.5, 4, 0.1);
+slider('#soundCtl', 'kickHit', 'kick hit', 0, 3, 0.05);
 
 slider('#plateCtl', 'base', 'plate tension', 5, 60, 0.5, (v) => v + ' hz');
 slider('#sandCtl', 'grains', 'grains', 5000, 150000, 1000, (v) => (v / 1000).toFixed(0) + 'k');
@@ -79,6 +88,15 @@ slider('#liquidCtl', 'drift', 'spin', 0, 0.3, 0.005);
 slider('#liquidCtl', 'levels', 'ink lines', 2, 16, 1);
 slider('#liquidCtl', 'line', 'line width', 0.3, 4, 0.1);
 
+slider('#vibesCtl', 'vBoom', 'boom', 0, 4, 0.05);
+slider('#vibesCtl', 'vEvery', 'new shape every', 0, 32, 1, (v) => (v ? v + ' kicks' : 'never'));
+slider('#vibesCtl', 'vMorph', 'morph time', 0.05, 2, 0.05, (v) => v + ' s');
+slider('#vibesCtl', 'vSpin', 'spin', 0, 1.5, 0.01);
+slider('#vibesCtl', 'vShimmer', 'shimmer', 0, 4, 0.05);
+slider('#vibesCtl', 'vGlue', 'line pull', 0.1, 3, 0.05);
+slider('#vibesCtl', 'grains', 'grains', 5000, 150000, 1000, (v) => (v / 1000).toFixed(0) + 'k');
+slider('#vibesCtl', 'size', 'grain size', 0.6, 6, 0.1);
+
 slider('#asciiCtl', 'cols', 'columns', 20, 240, 1);
 slider('#asciiCtl', 'density', 'density', 0.3, 3, 0.05);
 
@@ -88,6 +106,7 @@ slider('#tileCtl', 'tileHold', 'new tile after', 0.2, 3, 0.1, (v) => v + ' s');
 const pick = (id, key, after) => ($(id).onchange = (e) => { P[key] = e.target.value; after?.(); changed(key); });
 pick('#family', 'family', () => mixer.clear());
 pick('#look', 'look');
+pick('#vShapes', 'vShapes', () => vibes.morphTo(vibes.pickShape(P)));
 pick('#asciiFrom', 'asciiFrom');
 pick('#ramp', 'ramp', () => ($('#chars').hidden = P.ramp !== 'custom'));
 $('#chars').value = P.chars;
@@ -122,7 +141,7 @@ const looks = {};
 let lookNow = 'sand';
 
 syncs.push(() => {
-  for (const k of ['family', 'look', 'asciiFrom', 'ramp', 'pattern', 'chars', 'fg', 'bg']) $('#' + k).value = P[k];
+  for (const k of ['vShapes', 'family', 'look', 'asciiFrom', 'ramp', 'pattern', 'chars', 'fg', 'bg']) $('#' + k).value = P[k];
   $('#chars').hidden = P.ramp !== 'custom';
 });
 
@@ -130,7 +149,7 @@ function applyLook(next) {
   const was = { ...P };
   Object.assign(P, next);
   syncs.forEach((f) => f());
-  if (P.grains !== was.grains) sand.resize(P.grains);
+  if (P.grains !== was.grains) { sand.resize(P.grains); vibes.resize(P.grains); }
   if (P.family !== was.family) mixer.clear();
   for (const k of LOOK) if (P[k] !== was[k]) changed(k);
 }
@@ -156,7 +175,7 @@ const sandView = {
   },
   update(peaks) {
     mixer.update(peaks, P);
-    if (!frozen) sand.step(mixer.active(P.modes), drive, P);
+    if (!frozen) sand.step(mixer.active(P.modes), drive, P, beat.pulse * P.kickHit);
   },
   draw() { renderTo(this.buf, this.S, sand, P); this.ctx.putImageData(this.img, 0, 0); },
   key() { const d = mixer.dominant(); return d ? d.key.replace('+', 'p').replace(/-$/, 'm') : null; },
@@ -202,10 +221,29 @@ const asciiView = {
   },
 };
 
+// vibes view: sand that dances, not physics
+const vibesView = {
+  name: 'vibes',
+  el: $('#vb'),
+  ctx: $('#vb').getContext('2d'),
+  fit: sandView.fit,
+  update(peaks, dt) {
+    if (frozen) return;
+    vibes.hear(feel, dt, P);
+    vibes.step(dt, P);
+  },
+  draw() { renderTo(this.buf, this.S, vibes.sand, P); this.ctx.putImageData(this.img, 0, 0); },
+  key: () => vibes.key(),
+  label: () => vibes.label(),
+  svg() { const { svg, kept } = toSVG(vibes.sand, P); return { svg, info: (kept / 1000).toFixed(1) + 'k grains' }; },
+  raster: (S, transparent) => toCanvas(vibes.sand, P, S, transparent),
+};
+$('#vNext').onclick = () => vibes.morphTo(vibes.pickShape(P));
+
 // tiles view: no live canvas, the grid takes over the stage
 const tilesView = { name: 'tiles', el: $('#tiles'), fit() {}, key: () => null };
 
-const views = { sand: sandView, liquid: liquidView, ascii: asciiView, tiles: tilesView };
+const views = { sand: sandView, liquid: liquidView, ascii: asciiView, vibes: vibesView, tiles: tilesView };
 let view = sandView;
 
 // which panel sections show: live tabs show their own + live stuff, tiles shows its own + the treatment
@@ -387,7 +425,9 @@ addEventListener('keydown', (e) => {
   if (e.key === '1') setView('sand');
   if (e.key === '2' && !liquid.broken) setView('liquid');
   if (e.key === '3') setView('ascii');
-  if (e.key === '4') setView('tiles');
+  if (e.key === '4') setView('vibes');
+  if (e.key === '5') setView('tiles');
+  if (e.key === 'n' && view === vibesView) $('#vNext').click();
   if (e.key === 'a' && view === tilesView) $('#pickAll').click();
   if (e.key === 'r' && view === tilesView) $('#redo').click();
   if (e.key === 'Escape') $('#help').close();
@@ -397,8 +437,12 @@ addEventListener('keydown', (e) => {
 let curKey = null, since = 0, captured = false, fps = 60, last = performance.now();
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
-  let peaks = [], rms = 0;
-  if (audio.mode) ({ peaks, rms } = audio.analyse(P.modes));
+  let peaks = [], rms = 0, bass = 0, high = 0;
+  const live = audio.mode && !(audio.mode === 'file' && player.paused);
+  if (audio.mode) ({ peaks, rms, bass, high } = audio.analyse(P.modes));
+  feel = live ? { rms, bass, high, t: now / 1000 } : { rms: 0, bass: 0, high: 0, t: now / 1000 };
+  if (live) beat.push(bass, now / 1000, dt, P.kickSens);
+  else if (beat.n) beat.reset();
   drive += (Math.min(1.5, rms * P.gain) - drive) * 0.15;
   if (player.duration) {
     $('#progFill').style.width = (player.currentTime / player.duration) * 100 + '%';
@@ -420,7 +464,9 @@ function frame(now) {
   fps += (1000 / Math.max(1, now - last) - fps) * 0.05;
   last = now;
   const hz = peaks[0] ? Math.round(peaks[0].hz) + ' hz' : '-';
-  $('#hud').textContent = `${audio.mode || 'idle'}  /  ${hz}  /  ${view.label()}  /  ${Math.round(fps)} fps`;
+  const bt = view === vibesView ? vibes.beat : beat;
+  const kick = `${bt.pulse > 0.4 ? '●' : '○'} ${bt.bpm ? bt.bpm + ' bpm' : '- bpm'}`;
+  $('#hud').textContent = `${audio.mode || 'idle'}  /  ${hz}  /  ${kick}  /  ${view.label()}  /  ${Math.round(fps)} fps`;
   requestAnimationFrame(frame);
 }
 // tiles

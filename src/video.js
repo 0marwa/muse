@@ -7,6 +7,7 @@ import { Sand, ModeMixer } from './sand.js';
 import { renderTo } from './render.js';
 import { Liquid } from './liquid.js';
 import { asciiLines, asciiDraw } from './ascii.js';
+import { Vibes, feeler } from './vibes.js';
 
 export const videoOk = () => 'VideoEncoder' in window && 'AudioEncoder' in window;
 
@@ -41,8 +42,11 @@ function makeLook(look, P, S) {
   sq.width = sq.height = S;
   const fromLiquid = look === 'liquid' || (look === 'ascii' && P.asciiFrom === 'liquid');
 
-  let liquid = null, sand = null, mixer = null;
-  if (fromLiquid) {
+  let liquid = null, sand = null, mixer = null, vibes = null;
+  if (look === 'vibes') {
+    vibes = new Vibes(P.grains);
+    sand = vibes.sand;
+  } else if (fromLiquid) {
     liquid = new Liquid(look === 'liquid' ? sq : document.createElement('canvas'));
     if (liquid.broken) throw new Error('liquid needs webgl2');
     liquid.cv.width = liquid.cv.height = S;
@@ -51,20 +55,22 @@ function makeLook(look, P, S) {
     mixer = new ModeMixer();
   }
   const ctx = look === 'liquid' ? null : sq.getContext('2d');
-  const img = look === 'sand' ? ctx.createImageData(S, S) : null;
+  const img = look === 'sand' || look === 'vibes' ? ctx.createImageData(S, S) : null;
   const px = img && new Uint32Array(img.data.buffer);
 
   return {
     canvas: sq,
+    hear(feel, dt) { vibes?.hear(feel, dt, P); },
     step(peaks, drive, dt) {
-      if (liquid) liquid.update(peaks, drive, dt, P, false);
+      if (vibes) vibes.step(dt, P);
+      else if (liquid) liquid.update(peaks, drive, dt, P, false);
       else {
         mixer.update(peaks, P);
         sand.step(mixer.active(P.modes), drive, P);
       }
     },
     draw() {
-      if (look === 'sand') { renderTo(px, S, sand, P); ctx.putImageData(img, 0, 0); }
+      if (look === 'sand' || look === 'vibes') { renderTo(px, S, sand, P); ctx.putImageData(img, 0, 0); }
       else if (look === 'liquid') liquid.draw(P);
       else asciiDraw(ctx, asciiLines(liquid ? { waves: liquid.waves(P) } : { sand }, P), P, S);
     },
@@ -120,12 +126,14 @@ export async function makeVideo({ song, P, look, width, height, fps, from, to, o
   frame.height = height;
   const fctx = frame.getContext('2d');
   const hear = listener(song.mono, song.rate);
+  const feel = feeler(song.mono, song.rate);
   const sub = Math.max(1, Math.round(SIM_HZ / fps));
   let drive = 0;
 
   // start a bit early so the sand is already moving at the first frame
   for (let t = Math.max(0, t0 - 1); t < t0; t += 1 / fps) {
     const { rms, peaks } = hear(t);
+    lk.hear(feel(t), 1 / fps);
     for (let k = 0; k < sub; k++) {
       drive += (Math.min(1.5, rms * P.gain) - drive) * 0.15;
       lk.step(peaks.slice(0, P.modes), drive, 1 / fps / sub);
@@ -137,6 +145,7 @@ export async function makeVideo({ song, P, look, width, height, fps, from, to, o
     if (signal?.aborted) break;
     if (failed) break;
     const { rms, peaks } = hear(t0 + i / fps);
+    lk.hear(feel(t0 + i / fps), 1 / fps);
     for (let k = 0; k < sub; k++) {
       drive += (Math.min(1.5, rms * P.gain) - drive) * 0.15;
       lk.step(peaks.slice(0, P.modes), drive, 1 / fps / sub);

@@ -17,7 +17,8 @@
       <button data-view="sand" class="on">sand <kbd>1</kbd></button>
       <button data-view="liquid">liquid <kbd>2</kbd></button>
       <button data-view="ascii">ascii <kbd>3</kbd></button>
-      <button data-view="tiles">tiles <kbd>4</kbd></button>
+      <button data-view="vibes">vibes <kbd>4</kbd></button>
+      <button data-view="tiles">tiles <kbd>5</kbd></button>
     </nav>
   </div>
   <aside id="panel">
@@ -112,6 +113,22 @@
       <div id="asciiCtl"></div>
     </section>
 
+    <section data-view="vibes" hidden>
+      <h2 data-help="vibes">vibes</h2>
+      <div class="row">
+        <select id="vShapes" title="which shapes it can jump to">
+          <option value="all">shapes: all</option>
+          <option value="plate">shapes: plate</option>
+          <option value="rings">shapes: rings</option>
+          <option value="flower">shapes: flower</option>
+          <option value="spiral">shapes: spiral</option>
+          <option value="hex">shapes: hex</option>
+        </select>
+        <button id="vNext" title="jump to a new shape now">next shape <kbd>n</kbd></button>
+      </div>
+      <div id="vibesCtl"></div>
+    </section>
+
     <section>
       <h2 data-help="colors">colors</h2>
       <div class="row" id="swatches"></div>
@@ -158,6 +175,7 @@
     <canvas id="cv"></canvas>
     <canvas id="gl" hidden></canvas>
     <canvas id="asc" hidden></canvas>
+    <canvas id="vb" hidden></canvas>
     <div id="prog" hidden>
       <button id="playBtn" title="play / pause (space)">▶</button>
       <span id="tNow">0:00</span>
@@ -255,6 +273,8 @@
       <dt>sensitivity</dt><dd>how loud counts as "playing". live: how hard the plate shakes. tiles: only decides which quiet bits get skipped, so on a loud song it barely changes anything</dd>
       <dt>notes blended</dt><dd>how many of the loudest notes mix into one pattern. 1 = clean classic chladni shapes. 3+ = busier hybrid shapes, and more tiles since there are more combos</dd>
       <dt>morph speed</dt><dd>how fast the pattern follows the music. low = slow smooth blends, a beat barely moves it. high = jumps with every note, more tiles</dd>
+      <dt>kick pickiness</dt><dd>how big a bass hit has to be to count as a kick. low = catches more (and some fake ones), high = only the big booms. the ● / bpm up top shows what it hears. live only, not in tiles or video yet</dd>
+      <dt>kick hit</dt><dd>how hard each kick shakes the sand. 0 = off (pure physics), higher = the lines puff out on every boom and settle back</dd>
       <dt>freeze <kbd>f</kbd></dt><dd>live only: stops the sand where it is</dd>
     </dl>
 
@@ -294,6 +314,20 @@
       <dt>columns</dt><dd>how many letters across. fewer = big chunky letters you can read, more = finer, looks like the picture from afar</dd>
       <dt>density</dt><dd>how fast cells fill up. more = heavier letters everywhere, less = only the fullest cells get letters, airier</dd>
       <dt>export</dt><dd>svg = real text, change the font in inkscape. png = picture. txt = plain text to paste anywhere</dd>
+    </dl>
+
+    <h3 id="help-vibes">vibes</h3>
+    <dl>
+      <dt>what it is</dt><dd>not a real plate, just sand dancing to the song. kick = the sand blasts out, every few kicks = a new shape, bass = it breathes, hats = it shimmers, louder parts = busier shapes, a drop = big explosion + spins the other way. with no music it keeps drifting slowly (wallpaper mode). made for shows / vj / backgrounds</dd>
+      <dt>shapes</dt><dd>which shapes it can jump to. plate = chladni-ish grid, rings, flower, spiral, hex. all = surprise me</dd>
+      <dt>next shape</dt><dd>jump to a new one right now (n)</dd>
+      <dt>boom</dt><dd>how hard each kick blasts the sand. 0 = no blast</dd>
+      <dt>new shape every</dt><dd>how many kicks before it changes shape. 4 = every bar (on most dance music), 16 = every 4 bars. never = only on drops and the timer. songs with no kick change on a timer</dd>
+      <dt>morph time</dt><dd>how long the sand takes to slide into the new shape</dd>
+      <dt>spin</dt><dd>how fast the shape turns. it turns faster when the song is louder</dd>
+      <dt>shimmer</dt><dd>how much the hats / highs make the grains fizz</dd>
+      <dt>line pull</dt><dd>how hard the grains snap onto the lines. low = loose cloud, high = sharp clean lines</dd>
+      <dt>kick pickiness</dt><dd>(in sound) also decides what counts as a kick here</dd>
     </dl>
 
     <h3 id="help-colors">colors</h3>

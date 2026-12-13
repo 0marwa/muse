@@ -54,7 +54,7 @@ input[type=color] { width: 28px; height: 22px; border: 1px solid var(--line); ba
 #gallery figure button { position: absolute; top: 2px; right: 2px; padding: 0 6px; background: #000a; border: none; }
 
 #stage { grid-area: stage; padding: 36px 0 96px; /* room for the hud on top, player + buttons below */ position: relative; display: grid; place-items: center; min-width: 0; }
-#cv, #gl, #asc { display: block; image-rendering: auto; box-shadow: 0 0 0 1px var(--line); }
+#cv, #gl, #asc, #vb { display: block; image-rendering: auto; box-shadow: 0 0 0 1px var(--line); }
 /* song progress, sits on the bottom edge of the canvas. --css set by fit() */
 #prog { position: absolute; left: 50%; top: calc(50% - 30px + var(--css, 0px) / 2 + 12px); width: var(--css, 0px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
 #playBtn { width: 26px; height: 26px; padding: 0; flex: none; border: none; background: none; color: #fff; font-size: 18px; line-height: 1; display: grid; place-items: center; }

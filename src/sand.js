@@ -95,11 +95,12 @@ export class Sand {
     for (let i = 0; i < this.count; i++) { this.X[i] = Math.random(); this.Y[i] = Math.random(); }
   }
 
-  step(modes, drive, P) {
+  // hit = kick, shakes everything (even grains sitting on the lines) then they settle back
+  step(modes, drive, P, hit = 0) {
     const { X, Y, V, count } = this;
     const M = modes.length;
     if (!M) return;
-    const sh = P.shake * drive, pl = P.pull * drive, move = drive > 0.001;
+    const sh = P.shake * drive, pl = P.pull * drive, move = drive > 0.001 || hit > 0.001;
     for (let i = 0; i < count; i++) {
       let x = X[i], y = Y[i], v = 0, gx = 0, gy = 0;
       for (let k = 0; k < M; k++) {
@@ -115,7 +116,7 @@ export class Sand {
       }
       V[i] = v;
       if (!move) continue;
-      const j = sh * (Math.sqrt(v) + P.body);
+      const j = sh * (Math.sqrt(v) + P.body) + P.shake * hit * (0.6 + Math.sqrt(v));
       const gl = Math.abs(gx) + Math.abs(gy) + 1;
       x += (Math.random() - 0.5) * j - (pl * gx) / gl;
       y += (Math.random() - 0.5) * j - (pl * gy) / gl;
